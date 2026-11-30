@@ -5,7 +5,7 @@
 Tanmay Pratap Singh · 2nd-year B.Tech, Computer Science and Engineering, IIT Mandi
 Submission for STEMvibe: Vedanta Ganita Samanwaya (VGS), Round 2 · November 2026
 
-📄 **[Read the report (PDF, 34 pages)](final_report.pdf)** · 🧮 [Verification script](computation/computational_verification.py) · 📋 [Recorded output](computation/verify_output.txt)
+**[Read the report (PDF, 34 pages)](final_report.pdf)** · [Verification script](computation/computational_verification.py) · [Recorded output](computation/verify_output.txt)
 
 ---
 

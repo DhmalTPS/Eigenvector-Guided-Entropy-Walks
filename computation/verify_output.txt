@@ -1,0 +1,95 @@
+== T1. Table 1 (strings with no 11) ==
+ P(1|0): fair 0.5, Parry 0.3820
+ choice entropy: fair 0.6931, Parry 0.6650
+ time in state 0: fair 0.6667, Parry 0.7236 ; fraction of 1s: 0.3333, 0.2764
+ entropy rate nats: 0.462098, 0.481212 ; bits: 0.6667, 0.6942
+ row divergence D((1/2,1/2)||(1/phi,1/phi^2)) = 0.028671 ; times 2/3 = 0.019114 ; log phi - (2/3)log 2 = 0.019114
+ 1000 symbols: exp(-1000*gap) = 5.00e-09
+
+== T2. AM-GM formula (Theorem 8.1) on 2000 random strongly connected digraphs ==
+ max |sum pi_i log(AM_i/GM_i) - gap| = 4.052314039881821e-15
+
+== T3. Closed-walk criterion (Theorem 8.5) and directed examples ==
+ (a) out-degrees [2. 2. 2. 2.] in-degrees [3. 2. 2. 1.] lam=2.000000 max|P-Q|=0.0e+00 strongly connected: True
+ (b) out-degrees [1. 1. 2. 1.] lam=1.259921  2^(1/3)=1.259921 max|P-Q|=1.1e-15  h(SRW)=0.231049 log lam=0.231049
+ (c) closed walks, k<=6: max |prob*lam^k - 1| under Q = 4.4e-16 ; under simple walk = 8.934
+ (d) 3000 random digraphs: 'zero gap' <=> 'cycle criterion' in all cases: True (zero-gap cases: 382)
+
+== T4. Ring C_2m with antipodal chord (Theorem 9.1, Corollary 9.2, Table 2) ==
+   n=2m   lam(theta)   lam(eig)    h simple    gap       ends mass  vec err
+      4  2.561553   2.561553   0.936426   0.004187  0.621268   2.2e-16
+      6  2.414214   2.414214   0.866918   0.014456  0.500000   7.8e-16
+     10  2.302776   2.302776   0.803729   0.030387  0.425783   5.6e-16
+     20  2.242954   2.242954   0.751071   0.056723  0.430026   1.2e-15
+     40  2.236127   2.236127   0.722815   0.081930  0.446792   1.6e-15
+     50  2.236073   2.236073   0.716998   0.087723  0.447164   1.9e-15
+    100  2.236068   2.236068   0.705191   0.099528  0.447214   1.9e-15
+    400  2.236068   2.236068   0.696181   0.108538  0.447214   2.2e-15
+   2000  2.236068   2.236068   0.693755   0.110964  0.447214   1.9e-15
+  limits: sqrt5 = 2.236068, log(sqrt5/2) = 0.111572, 1/sqrt5 = 0.447214
+  lam decreasing in m: True (asserted); upper bound sinh(theta_m) <= 1/(2 tanh(m log(phi)/2)): True
+  mass within distance r of the chord (2m=800) vs limit 1-(2/(phi sqrt5)) phi^(-2r):
+    r=0: 0.447214  0.447214
+    r=1: 0.788854  0.788854
+    r=2: 0.919350  0.919350
+    r=3: 0.969194  0.969194
+    r=4: 0.988233  0.988233
+    r=5: 0.995506  0.995506
+  simple walk, mass on the two chord ends for 2m=800: 0.003745
+
+== T5. Ring C_n with one pendant vertex (Theorem C.4) ==
+  n=    3 lam(theta)=2.170086 lam(eig)=2.170086 gap=0.016214
+  n=    5 lam(theta)=2.114908 lam(eig)=2.114908 gap=0.012260
+  n=   10 lam(theta)=2.074313 lam(eig)=2.074313 gap=0.012699
+  n=   20 lam(theta)=2.059843 lam(eig)=2.059843 gap=0.017024
+  n=   50 lam(theta)=2.058172 lam(eig)=2.058172 gap=0.023541
+  n=  200 lam(theta)=2.058171 lam(eig)=2.058171 gap=0.027369
+  n= 1000 lam(theta)=2.058171 lam(eig)=2.058171 gap=0.028409
+  limits: phi^(3/2)=2.058171 = sqrt(2+sqrt5)=2.058171 ; (3/2)log phi - log 2 = 0.028671
+
+== T6. No k consecutive 1s (Appendix D, Table 3) ==
+   k   lam_k      log lam_k  h fair     gap        gap*2^k   eps*2^k
+   2   1.618034   0.481212   0.462098   0.019114   0.07645   1.52786
+   3   1.839287   0.609378   0.594126   0.015252   0.12201   1.28571
+   4   1.927562   0.656256   0.646937   0.009319   0.14910   1.15901
+   5   1.965948   0.675975   0.670788   0.005187   0.16599   1.08966
+   6   1.983583   0.684905   0.682145   0.002760   0.17663   1.05070
+   7   1.991964   0.689121   0.687689   0.001432   0.18328   1.02858
+   8   1.996031   0.691161   0.690429   0.000732   0.18735   1.01602
+   9   1.998029   0.692161   0.691791   0.000371   0.18980   1.00891
+  10   1.999019   0.692656   0.692470   0.000187   0.19124   1.00492
+  11   1.999510   0.692902   0.692809   0.000094   0.19208   1.00270
+  12   1.999756   0.693025   0.692978   0.000047   0.19255   1.00147
+  limit of gap*2^k: log 2 - 1/2 = 0.19315
+
+== T7. Clique K_m with a tail of L vertices (Proposition E.1) ==
+  m= 4 L=    2 lam=3.09651 h=1.05119 gap=0.07909  lower bound log((m-1)/2)-m^2 log m/(2L)=-5.13971  h/log lam=0.9300
+  m= 4 L=    3 lam=3.09787 h=1.01140 gap=0.11931  lower bound log((m-1)/2)-m^2 log m/(2L)=-3.29132  h/log lam=0.8945
+  m= 8 L=   20 lam=7.01848 h=1.44088 gap=0.50766  lower bound log((m-1)/2)-m^2 log m/(2L)=-2.07434  h/log lam=0.7395
+  m= 5 L=  125 lam=4.05505 h=0.74862 gap=0.65134  lower bound log((m-1)/2)-m^2 log m/(2L)=0.53220  h/log lam=0.5347
+  m= 8 L=  512 lam=7.01848 h=0.75961 gap=1.18893  lower bound log((m-1)/2)-m^2 log m/(2L)=1.12280  h/log lam=0.3898
+  m=12 L= 1728 lam=11.00769 h=0.75644 gap=1.64216  lower bound log((m-1)/2)-m^2 log m/(2L)=1.60121  h/log lam=0.3154
+  m=20 L= 8000 lam=19.00265 h=0.74553 gap=2.19905  lower bound log((m-1)/2)-m^2 log m/(2L)=2.17640  h/log lam=0.2532
+
+== T8. Paths (Proposition E.2, Table 4) ==
+  3:-0.00000  4:0.01911  5:0.02945  6:0.03434  7:0.03635  8:0.03682  9:0.03646  10:0.03567  11:0.03465
+  12:0.03352  13:0.03237  14:0.03122  15:0.03011  16:0.02904  17:0.02801  18:0.02704  19:0.02612
+  argmax over 3..19: 8  gap(8)=0.036819  log2/19=0.036481
+
+== T9. Star: W_n / lam^n oscillates (Remark A.6) ==
+  m=4: ['5.000', '4.000', '5.000', '4.000', '5.000', '4.000']  expected 1+m=5 and 2 sqrt(m)=4
+
+== T10. Uniqueness beyond Markov chains (Theorem B.6): a non-Markov stationary process ==
+  max over second-order chains on a grid: 0.481206 at a=0.380 b=0.380 ; log phi=0.481212 ; 1/phi^2=0.382
+
+== T11. All connected graphs on 2..7 vertices: three criteria ==
+  graphs: 995, zero gap: 24, disagreements among {gap=0, d_i d_j const, v const on N(i)}: 0
+
+== T12. Diluted 40x40 periodic lattice, 10% of edges removed, one sample (seed 0) ==
+  N=1600 lam=3.8381 | simple: max 6.96e-04, participation 1556, 90% set 1378 | Parry: max 2.37e-02, participation 92, 90% set 132
+
+== T13. Gap identity (Theorem 6.2): random irreducible digraphs, random P with some allowed moves forbidden ==
+  max |gap - sum pi_i D(P_i||Q_i)| over 2000 trials: 2.4e-15
+
+== F3. loss shares: [1.200e-03 1.200e-03 1.000e-05 2.650e-02 3.479e-02 0.000e+00 0.000e+00]  total 0.06371 gap 0.06371 lam 2.29701
+== F4. ring 40: Parry mass on chord ends 0.4468 ; simple 0.0732 ; lam 2.23613

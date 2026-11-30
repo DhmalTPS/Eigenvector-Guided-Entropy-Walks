@@ -1,0 +1,1901 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\allowdisplaybreaks
+\numberwithin{equation}{section}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\KL}[2]{D\bigl(#1\,\big\|\,#2\bigr)}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\T}{\mathsf{T}}
+\newcommand{\vmin}{v_{\min}}
+\newcommand{\vmax}{v_{\max}}
+\newcommand{\AM}{\mathrm{AM}}
+\newcommand{\GM}{\mathrm{GM}}
+% exam-style helpers
+\newcommand{\why}[1]{\tag*{\footnotesize[#1]}}
+\newcommand{\given}{\par\smallskip\noindent\textbf{Given:}\ }
+\newcommand{\toprove}{\par\noindent\textbf{To prove:}\ }
+\newcommand{\stp}[1]{\par\medskip\noindent\textbf{Step #1.}\ }
+\newcommand{\hp}{\par\noindent Hence proved.}
+\newtcolorbox{scope}{colback=blue!3,colframe=blue!45!black,boxrule=0.4pt,arc=1pt,
+  left=5pt,right=5pt,top=3pt,bottom=3pt,fontupper=\small,breakable,
+  title={What this proves},fonttitle=\bfseries\small,coltitle=white,colbacktitle=blue!45!black}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parskip}{3pt plus 1pt}
+
+\title{\textbf{Which Random Walk Is the Most Random?}\\[4pt]
+  \large Path counting, the Perron eigenvector, and entropy}
+\author{Tanmay Pratap Singh\\[2pt]
+  \small 2nd-year B.Tech., Computer Science and Engineering, IIT Mandi\\[2pt]
+  \small Submission for STEMvibe: Vedanta Ganita Samanwaya (VGS), Round 2}
+\date{23 November 2026}
+\hypersetup{pdftitle={Which Random Walk Is the Most Random?},pdfauthor={Tanmay Pratap Singh}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+In this exploration I ask a simple question. A walker moves along the edges of a finite network.
+Among all stationary random walks the network allows, which one has the least predictable journeys,
+that is, the largest entropy rate?
+
+My first guess was the walk that picks a neighbour uniformly at random. It is wrong in general.
+
+I prove that the largest possible entropy rate is $\log\lambda$, where $\lambda$ is the largest
+eigenvalue of the adjacency matrix. Exactly one walk reaches it: the Parry walk, built from the Perron
+eigenvector. Every other walk falls short by exactly its average relative entropy from the Parry walk.
+
+From this one identity I derive an AM--GM formula for the loss of the uniform walk, a complete list of
+the graphs on which the uniform walk is already optimal, and an exact solution for a ring with one extra
+chord. On that ring, as it grows, the loss tends to $\log(\sqrt5/2)$ and the optimal walk spends a
+fraction $1/\sqrt5$ of its time on the two ends of the chord. So the most random walk is not the most
+spread out.
+\end{abstract}
+
+\begin{tcolorbox}[colback=black!3,colframe=black!50,boxrule=0.5pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+title=Status of the statements,fonttitle=\bfseries\small]
+\small
+\textbf{Proved here.} Every lemma, proposition, theorem and corollary in this file, including the part of
+the Perron--Frobenius theorem that I use (Appendix~\ref{app:background}). I take no theorem on trust.\\
+\textbf{Cited.} The history of the main theorem (Shannon~\cite{shannon}, Parry~\cite{parry}) and the
+localisation phenomenon on diluted lattices (Burda et al.~\cite{burda09}).\\
+\textbf{Computed only.} The table entries beyond the limits I prove, the search over small graphs
+(Remark~\ref{rem:search}), and the lattice experiment (Appendix~\ref{app:computation}).\\
+\textbf{Originality.} I do not claim any result as new. The main theorem is classical; the other results I
+derived on my own, and they may well be known.
+\end{tcolorbox}
+
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{@{}ll@{\quad}ll@{}}
+\toprule
+$V=\{1,\dots,N\}$ & vertex set & $P$ & a transition matrix supported on $A$\\
+$A$ & adjacency matrix, entries $0$ or $1$ & $\pi$ & a stationary distribution of $P$\\
+$N(i)$ & out-neighbours of $i$: $\{j: A_{ij}=1\}$ & $Q,\ \rho$ & Parry walk, its stationary distribution\\
+$d_i$ & out-degree $|N(i)|$ & $h(P,\pi)$ & entropy rate\\
+$W_n$ & number of walks of length $n$ & $H(\cdot)$ & Shannon entropy\\
+$\lambda$; $v$, $u$ & Perron eigenvalue; right, left eigenvector & $\KL{p}{q}$ & relative entropy\\
+\midrule
+$\forall$ & for all & $\Longrightarrow$ & implies (the next line follows)\\
+$\exists$ & there exists & $\Longleftrightarrow$ & if and only if\\
+$\therefore$ & therefore & $\because$ & because\\
+\bottomrule
+\end{tabular}
+\caption{Notation and symbols. Logarithms are natural; $0\log 0=0$; vector inequalities are
+componentwise ($x\ge y$ means $x_i\ge y_i\ \forall i$; $x>0$ means $x_i>0\ \forall i$).}
+\end{table}
+
+%=====================================================================
+\section{The question}\label{sec:question}
+
+A walker stands on a vertex of a network. At each tick of a clock it moves along an edge.
+
+Many different random walks obey this one rule. I want the \emph{most random} one: the walk whose
+journeys are, per step, the hardest to predict.
+
+The obvious guess is the \emph{simple walk}: pick a neighbour uniformly at random. Each single choice
+is then as uncertain as it can be.
+
+But the guess is wrong. For binary strings with no two consecutive $1$s, the simple walk gives
+$0.4621$ units of uncertainty per symbol. Another walk gives $0.4812$, and nothing does better
+(Sections~\ref{sec:puzzle} and~\ref{sec:resolved}). Figure~\ref{fig:two-walks} shows the same thing on a
+path with four vertices.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth,v/.style={circle,draw,inner sep=0pt,minimum size=15pt,font=\footnotesize},
+ l/.style={font=\scriptsize,inner sep=1.5pt}]
+\begin{scope}
+\foreach \x/\n in {0/1,2/2,4/3,6/4}\node[v] (a\n) at (\x,0) {\n};
+\draw[->] (a1) to[bend left=22] node[l,above]{$1$} (a2);
+\draw[->] (a2) to[bend left=22] node[l,below]{$\tfrac12$} (a1);
+\draw[->] (a2) to[bend left=22] node[l,above]{$\tfrac12$} (a3);
+\draw[->] (a3) to[bend left=22] node[l,below]{$\tfrac12$} (a2);
+\draw[->] (a3) to[bend left=22] node[l,above]{$\tfrac12$} (a4);
+\draw[->] (a4) to[bend left=22] node[l,below]{$1$} (a3);
+\node[font=\small] at (3,-1.0) {simple walk: entropy rate $0.4621$};
+\end{scope}
+\begin{scope}[xshift=8.2cm]
+\foreach \x/\n in {0/1,2/2,4/3,6/4}\node[v] (b\n) at (\x,0) {\n};
+\draw[->] (b1) to[bend left=22] node[l,above]{$1$} (b2);
+\draw[->] (b2) to[bend left=22] node[l,below]{$0.382$} (b1);
+\draw[->] (b2) to[bend left=22] node[l,above]{$0.618$} (b3);
+\draw[->] (b3) to[bend left=22] node[l,below]{$0.618$} (b2);
+\draw[->] (b3) to[bend left=22] node[l,above]{$0.382$} (b4);
+\draw[->] (b4) to[bend left=22] node[l,below]{$1$} (b3);
+\node[font=\small] at (3,-1.0) {optimal walk: entropy rate $0.4812$};
+\end{scope}
+\end{tikzpicture}
+\caption{Two walks on the same graph. Leaning slightly towards the middle, where there are choices,
+raises the entropy rate (numbers derived in Example~\ref{ex:p4}).}\label{fig:two-walks}
+\end{figure}
+
+%=====================================================================
+\section{Setting}\label{sec:setting}
+
+\begin{definition}[Graph]\label{def:graph}
+$V=\{1,\dots,N\}$ is a finite set and $A$ is an $N\times N$ matrix with entries in $\{0,1\}$.
+$A_{ij}=1$ means the move $i\to j$ is allowed. Loops ($A_{ii}=1$) are allowed.
+\begin{itemize}
+\item A \emph{walk of length $n\ge0$} is a sequence $(i_0,\dots,i_n)$ with
+$A_{i_ki_{k+1}}=1\ \forall k\in\{0,\dots,n-1\}$. Vertices may repeat. It is \emph{closed} if $i_n=i_0$.
+\item $W_n$ is the number of walks of length $n$.
+\item $A$ is \emph{irreducible} if $\forall (i,j)$, including $i=j$, $\exists$ a walk of length $\ge1$
+from $i$ to $j$.
+\item The graph is \emph{undirected} if $A^\T=A$. Then irreducible means connected with at least one edge,
+and a loop adds $1$ to $d_i$.
+\end{itemize}
+\textbf{Throughout, $A$ is irreducible.} In particular $d_i\ge1\ \forall i$.
+\end{definition}
+
+I insist on length $\ge1$ in ``irreducible''. Otherwise a single vertex with no edge would count, with
+$\lambda=0$, and nothing below would work.
+
+\begin{definition}[Walks as Markov chains]\label{def:chain}
+Let $P$ be an $N\times N$ matrix.
+\begin{itemize}
+\item A \emph{transition matrix} $P$ has $P_{ij}\ge0$ and $\sum_jP_{ij}=1$ for all $i$.
+\item $P$ is \emph{supported on $A$} if $P_{ij}>0\Rightarrow A_{ij}=1$.
+\item A probability vector $\pi$ is \emph{stationary} for $P$ if $\sum_i\pi_iP_{ij}=\pi_j\ \forall j$.
+\item The \emph{stationary chain} $(P,\pi)$ is the random sequence $X_0,X_1,\dots$ with
+\begin{equation}\label{eq:chain}
+\Pr(X_0=i_0,\dots,X_n=i_n)=\pi_{i_0}P_{i_0i_1}P_{i_1i_2}\cdots P_{i_{n-1}i_n}\qquad\forall n\ge0.
+\end{equation}
+\item The \emph{simple walk} is $P_{ij}=A_{ij}/d_i$.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Entropy]\label{def:entropy}
+All random variables here take finitely many values.
+\begin{itemize}
+\item For $X$ with finitely many values and $p(x)=\Pr(X=x)$: $\;H(X)=-\sum_xp(x)\log p(x)$.
+\item For probability vectors $p,q$ on one finite set with $p_j>0\implies q_j>0$:
+$\;\KL pq=\sum_{j:\,p_j>0}p_j\log\dfrac{p_j}{q_j}$.
+\item The \emph{entropy rate} of a stationary chain is $\displaystyle\lim_{n\to\infty}\tfrac1nH(X_0,\dots,X_n)$.
+\end{itemize}
+\end{definition}
+
+\begin{lemma}[Entropy rate; proof in Lemma~\ref{lem:block}]\label{lem:rate}
+For a stationary chain $(P,\pi)$ and $\forall n\ge0$,
+\[
+H(X_0,\dots,X_n)=H(\pi)+n\,h(P,\pi),\qquad h(P,\pi):=-\sum_{i}\pi_i\sum_jP_{ij}\log P_{ij}.
+\]
+$\therefore$ the entropy rate exists and equals $h(P,\pi)$.
+\end{lemma}
+
+Why this is the right measure: $h(P,\pi)$ is the uncertainty of the choice at vertex $i$, weighted by
+how often the walker is at $i$.
+
+So my problem is: \emph{maximise $h(P,\pi)$ over all stationary chains supported on $A$.}
+
+Maximising each row separately gives the simple walk. But the weights $\pi_i$ depend on $P$, so that is
+not the same problem.
+
+%=====================================================================
+\section{The ceiling}\label{sec:ceiling}
+
+\begin{lemma}[proof in Lemma~\ref{lem:count}]\label{lem:count-main}
+$(A^n)_{ij}$ is the number of walks of length $n$ from $i$ to $j$. $\;\therefore W_n=\one^\T A^n\one$.
+\end{lemma}
+
+\begin{theorem}[Perron--Frobenius; proof in Theorem~\ref{thm:pf}]\label{thm:pf-main}
+$\exists\,\lambda>0$, $v>0$, $u>0$ with $Av=\lambda v$ and $u^\T A=\lambda u^\T$. Moreover,
+\[
+w\ge0,\ w\ne0,\ Aw=\theta w\implies\theta=\lambda\ \text{ and }\ w=tv\ \text{ for some }t>0 .
+\]
+\end{theorem}
+
+I call $\lambda$ the \emph{Perron eigenvalue}. It is the largest absolute value of an eigenvalue of $A$
+(Theorem~\ref{thm:pf}(iv)).
+
+The second sentence is my working tool: \emph{to find $\lambda$, it is enough to find one positive
+eigenvector.}
+
+\begin{lemma}[proof in Lemma~\ref{lem:bounds}]\label{lem:bounds-main}
+Let $S=\sum_iv_i$, $\vmin=\min_iv_i$, $\vmax=\max_iv_i$. Then $\forall n\ge0$:
+$\;\dfrac{S}{\vmax}\,\lambda^n\le W_n\le \dfrac{S}{\vmin}\,\lambda^n$.
+\end{lemma}
+
+\begin{theorem}[The ceiling]\label{thm:ceiling}
+Every stationary chain $(P,\pi)$ supported on $A$ has $h(P,\pi)\le\log\lambda$.
+\end{theorem}
+
+\given $(P,\pi)$ is a stationary chain and $P$ is supported on $A$.
+\toprove $h(P,\pi)\le\log\lambda$.
+
+\begin{proof}
+\stp1 Every block of positive probability is a walk. Fix $n\ge1$.
+\begin{align*}
+&\Pr(X_0=i_0,\dots,X_n=i_n)>0\\
+\implies&\pi_{i_0}P_{i_0i_1}\cdots P_{i_{n-1}i_n}>0 \why{by \eqref{eq:chain}}\\
+\implies&P_{i_ki_{k+1}}>0\quad\forall k\in\{0,\dots,n-1\} \why{a product $>0$ $\Rightarrow$ each factor $>0$}\\
+\implies&A_{i_ki_{k+1}}=1\quad\forall k \why{$P$ supported on $A$}\\
+\implies&(i_0,\dots,i_n)\text{ is a walk of length }n. \why{Definition~\ref{def:graph}}
+\end{align*}
+$\therefore$ the distribution of $(X_0,\dots,X_n)$ lives on a set of at most $W_n$ elements.
+
+\stp2 Bound the entropy by counting.
+\begin{align*}
+&H(X_0,\dots,X_n)\le\log W_n \why{Lemma~\ref{lem:logM}: $\le M$ values $\Rightarrow H\le\log M$}\\
+\implies&H(X_0,\dots,X_n)\le\log\frac{S}{\vmin}+n\log\lambda \why{Lemma~\ref{lem:bounds-main}, $\log$ increasing}\\
+\implies&H(\pi)+n\,h(P,\pi)\le\log\frac{S}{\vmin}+n\log\lambda \why{Lemma~\ref{lem:rate}}\\
+\implies&n\,h(P,\pi)\le\log\frac{S}{\vmin}+n\log\lambda \why{$H(\pi)\ge0$}\\
+\implies&h(P,\pi)\le\frac1n\log\frac{S}{\vmin}+\log\lambda\qquad\forall n\ge1. \why{divide by $n>0$}
+\end{align*}
+
+\stp3 Let $n\to\infty$. The number $\log(S/\vmin)$ does not depend on $n$, so
+\begin{align*}
+&\frac1n\log\frac{S}{\vmin}\longrightarrow0\\
+\implies&h(P,\pi)\le\lim_{n\to\infty}\Bigl(\frac1n\log\frac{S}{\vmin}+\log\lambda\Bigr)=\log\lambda.
+\why{$\le$ for all $n$ survives the limit}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{scope}
+\textbf{General:} holds for every stationary chain on every irreducible $A$ (directed or not, periodic or
+not). I never used aperiodicity.\\
+\textbf{Only half the story:} it is an \emph{upper bound}. It does not say any walk reaches $\log\lambda$,
+and it says nothing about uniqueness. Those come in Theorem~\ref{thm:main}.\\
+\textbf{Why $\lambda$ appears:} $\log\lambda$ is the growth rate of the number of possible journeys.
+\end{scope}
+
+%=====================================================================
+\section{A puzzle}\label{sec:puzzle}
+
+Take binary strings with no two consecutive $1$s. Reading left to right, let the state be the last
+symbol written. Allowed moves: $0\to0$, $0\to1$, $1\to0$ (Figure~\ref{fig:golden}).
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth,v/.style={circle,draw,inner sep=0pt,minimum size=17pt,font=\small}]
+\node[v] (z) at (0,0) {0}; \node[v] (o) at (2.6,0) {1};
+\draw[->] (z) to[bend left=20] (o); \draw[->] (o) to[bend left=20] (z);
+\draw[->] (z) to[out=135,in=225,looseness=9] (z);
+\end{tikzpicture}
+\caption{The graph of binary strings with no two consecutive $1$s.}\label{fig:golden}
+\end{figure}
+
+\stp1 The graph.
+\[
+A=\begin{pmatrix}1&1\\1&0\end{pmatrix}.
+\]
+It is irreducible: $0\to0$, $0\to1$, $1\to0$, and $1\to0\to1$ is a walk of length $2$ from $1$ to $1$.
+
+\stp2 The Perron eigenvalue.
+\begin{align*}
+&\det(A-xI)=(1-x)(-x)-1\\
+\implies&\det(A-xI)=x^2-x-1\\
+\implies&\text{roots }x=\frac{1\pm\sqrt5}{2} \why{quadratic formula}\\
+\implies&\varphi:=\frac{1+\sqrt5}{2}\ \text{ satisfies }\ \varphi^2=\varphi+1. \why{$\varphi$ is a root}
+\end{align*}
+Now I test $v=(\varphi,1)^\T>0$:
+\begin{align*}
+&Av=(\varphi+1,\ \varphi)^\T\\
+\implies&Av=(\varphi^2,\ \varphi)^\T \why{$\varphi+1=\varphi^2$}\\
+\implies&Av=\varphi\,(\varphi,1)^\T=\varphi v\\
+\implies&\lambda=\varphi. \why{positive eigenvector, Theorem~\ref{thm:pf-main}}
+\end{align*}
+$\therefore$ the ceiling is $\log\varphi\approx0.4812$.
+
+\stp3 The simple walk tosses a fair coin whenever there is a choice:
+$P=\bigl(\begin{smallmatrix}1/2&1/2\\1&0\end{smallmatrix}\bigr)$. Its stationary distribution:
+\begin{align*}
+&\pi_1=\tfrac12\pi_0 \why{stationarity at state $1$: only $0\to1$ enters}\\
+\implies&\pi_0+\tfrac12\pi_0=1 \why{$\pi_0+\pi_1=1$}\\
+\implies&\pi_0=\tfrac23,\quad\pi_1=\tfrac13.
+\end{align*}
+Check at state $0$: $\tfrac12\cdot\tfrac23+1\cdot\tfrac13=\tfrac23=\pi_0$. \checkmark
+
+\stp4 Its entropy rate.
+\begin{align*}
+&h(P,\pi)=-\Bigl[\pi_0\bigl(\tfrac12\log\tfrac12+\tfrac12\log\tfrac12\bigr)+\pi_1(1\cdot\log1)\Bigr]\\
+\implies&h(P,\pi)=\pi_0\log2+0\\
+\implies&h(P,\pi)=\tfrac23\log2\approx0.4621.
+\end{align*}
+$\therefore$ $0.4621<0.4812$: the fair coin falls short of the ceiling. Does any walk reach it?
+
+\begin{scope}
+This is one example only. It shows the simple walk is \emph{not always} optimal (a counterexample to the
+naive guess). It does not yet show that the ceiling can be reached.
+\end{scope}
+
+%=====================================================================
+\section{The construction}\label{sec:construction}
+
+\paragraph{The idea (motivation, not a proof).}
+Equality in ``$H\le\log M$'' needs the uniform distribution. So a walk near the ceiling must make all
+walks of one length nearly equally likely.
+
+The simple walk does not: the probability of a walk is the product of $1/d_i$ over the vertices it
+leaves, and that depends on the route.
+
+So I try transition probabilities of the form
+\[
+P_{ij}=\frac{A_{ij}\,f_j}{c\,f_i},\qquad f_i>0\ \forall i,\quad c>0 .
+\]
+For a walk $(i_0,\dots,i_n)$:
+\begin{align*}
+&P_{i_0i_1}\cdots P_{i_{n-1}i_n}=\frac{f_{i_1}}{cf_{i_0}}\cdot\frac{f_{i_2}}{cf_{i_1}}\cdots\frac{f_{i_n}}{cf_{i_{n-1}}}\\
+\implies&P_{i_0i_1}\cdots P_{i_{n-1}i_n}=\frac{f_{i_n}}{c^n f_{i_0}}. \why{every inner $f$ cancels}
+\end{align*}
+So the route does not matter. For $P$ to be a transition matrix:
+\begin{align*}
+&\textstyle\sum_jP_{ij}=1\quad\forall i\\
+\Longleftrightarrow\;&\textstyle\sum_jA_{ij}f_j=c\,f_i\quad\forall i\\
+\Longleftrightarrow\;&Af=cf\\
+\implies&c=\lambda\ \text{ and }\ f=tv. \why{$f>0$, Theorem~\ref{thm:pf-main}}
+\end{align*}
+
+\begin{scope}
+\textbf{Only a subset:} this shows that \emph{inside this one family} of walks there is exactly one
+candidate. It does not prove the candidate is optimal among \emph{all} walks. That is
+Theorem~\ref{thm:main}.
+\end{scope}
+
+\begin{definition}\label{def:parry}
+The \emph{Parry walk} is $\displaystyle Q_{ij}=\frac{A_{ij}\,v_j}{\lambda\,v_i}$.
+Replacing $v$ by $tv$ ($t>0$) does not change $Q$, since $t$ cancels.
+\end{definition}
+
+\begin{proposition}\label{prop:Q}
+$Q$ is a transition matrix, and $Q_{ij}>0\iff A_{ij}=1$.
+\end{proposition}
+\begin{proof}
+\stp1 Signs. $\lambda>0$ and $v>0$, so $\dfrac{v_j}{\lambda v_i}>0$.
+\begin{align*}
+\implies&Q_{ij}=A_{ij}\cdot(\text{positive number})\\
+\implies&Q_{ij}\ge0,\ \text{ and }\ Q_{ij}>0\iff A_{ij}=1.
+\end{align*}
+\stp2 Row sums. Fix $i$.
+\begin{align*}
+&\sum_jQ_{ij}=\frac{1}{\lambda v_i}\sum_jA_{ij}v_j\\
+\implies&\sum_jQ_{ij}=\frac{1}{\lambda v_i}(Av)_i\\
+\implies&\sum_jQ_{ij}=\frac{1}{\lambda v_i}\cdot\lambda v_i \why{row $i$ of $Av=\lambda v$}\\
+\implies&\sum_jQ_{ij}=1.
+\end{align*}
+\hp
+\end{proof}
+
+\begin{proposition}[Routes do not matter]\label{prop:routes}
+For every walk $(i_0,\dots,i_n)$: $\;Q_{i_0i_1}\cdots Q_{i_{n-1}i_n}=\dfrac{v_{i_n}}{\lambda^n\,v_{i_0}}$.
+\end{proposition}
+\begin{proof}
+Each step of a walk is allowed, so $A_{i_{k-1}i_k}=1$ and $Q_{i_{k-1}i_k}=\dfrac{v_{i_k}}{\lambda v_{i_{k-1}}}$.
+\begin{align*}
+&\prod_{k=1}^nQ_{i_{k-1}i_k}=\prod_{k=1}^n\frac{v_{i_k}}{\lambda v_{i_{k-1}}}\\
+\implies&\prod_{k=1}^nQ_{i_{k-1}i_k}=\frac{1}{\lambda^n}\cdot\frac{v_{i_1}v_{i_2}\cdots v_{i_n}}{v_{i_0}v_{i_1}\cdots v_{i_{n-1}}}\\
+\implies&\prod_{k=1}^nQ_{i_{k-1}i_k}=\frac{v_{i_n}}{\lambda^nv_{i_0}}. \why{telescoping}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{scope}
+Under $Q$, all walks of length $n$ from $a$ to $b$ have the same probability. This is true on every
+irreducible graph. For the simple walk it fails in general (computed: on a $6$-vertex graph the most
+likely $6$-step walk is $27$ times the least likely one with the same endpoints).
+\end{scope}
+
+\begin{proposition}\label{prop:rho}
+$\rho_i=\dfrac{u_iv_i}{\sum_ku_kv_k}$ is the unique stationary distribution of $Q$, and $\rho_i>0\ \forall i$.
+If $A^\T=A$, then $\rho_i=\dfrac{v_i^2}{\sum_kv_k^2}$.
+\end{proposition}
+\begin{proof}
+\stp1 $u_iv_i$ is invariant. Fix $j$.
+\begin{align*}
+&\sum_iu_iv_iQ_{ij}=\sum_iu_iv_i\frac{A_{ij}v_j}{\lambda v_i}\\
+\implies&\sum_iu_iv_iQ_{ij}=\frac{v_j}{\lambda}\sum_iu_iA_{ij} \why{$v_i$ cancels}\\
+\implies&\sum_iu_iv_iQ_{ij}=\frac{v_j}{\lambda}(u^\T A)_j\\
+\implies&\sum_iu_iv_iQ_{ij}=\frac{v_j}{\lambda}\cdot\lambda u_j \why{$u^\T A=\lambda u^\T$}\\
+\implies&\sum_iu_iv_iQ_{ij}=u_jv_j .
+\end{align*}
+\stp2 Normalise. Let $Z=\sum_ku_kv_k$. Then $Z>0$ because $u,v>0$.
+\begin{align*}
+\implies&\sum_i\rho_iQ_{ij}=\rho_j\quad\forall j,\qquad\rho_i>0,\qquad\textstyle\sum_i\rho_i=1.
+\end{align*}
+$\therefore\rho$ is a stationary distribution.
+
+\stp3 Uniqueness. The pattern of $Q$ is $A$ (Proposition~\ref{prop:Q}), which is irreducible. By
+Lemma~\ref{lem:unique-stat}, $Q$ has only one stationary distribution.
+
+\stp4 Symmetric case.
+\begin{align*}
+&A^\T=A\\
+\implies&A^\T v=Av=\lambda v\\
+\implies&v\text{ is a positive eigenvector of }A^\T\text{ with eigenvalue }\lambda\\
+\implies&v=tu\ \text{ for some }t>0 \why{Theorem~\ref{thm:pf}(iii) for $A^\T$, since $A^\T u=\lambda u$}\\
+\implies&\rho_i=\frac{tu_i^2}{t\sum_ku_k^2}=\frac{v_i^2}{\sum_kv_k^2}. \why{rescale}
+\end{align*}
+\hp
+\end{proof}
+
+%=====================================================================
+\section{The main theorem}\label{sec:main}
+
+\begin{lemma}[Telescoping]\label{lem:telescope}
+Let $\pi$ be stationary for $P$ and $f_1,\dots,f_N\in\mathbb R$. Then
+$\displaystyle\sum_{i,j}\pi_iP_{ij}(f_j-f_i)=0$.
+\end{lemma}
+\begin{proof}
+\stp1 The $f_j$ part.
+\begin{align*}
+&\sum_{i,j}\pi_iP_{ij}f_j=\sum_jf_j\Bigl(\sum_i\pi_iP_{ij}\Bigr)\\
+\implies&\sum_{i,j}\pi_iP_{ij}f_j=\sum_jf_j\pi_j. \why{stationarity}
+\end{align*}
+\stp2 The $f_i$ part.
+\begin{align*}
+&\sum_{i,j}\pi_iP_{ij}f_i=\sum_i\pi_if_i\Bigl(\sum_jP_{ij}\Bigr)\\
+\implies&\sum_{i,j}\pi_iP_{ij}f_i=\sum_i\pi_if_i. \why{rows of $P$ sum to $1$}
+\end{align*}
+\stp3 Subtract. Both are the same number $\sum_k\pi_kf_k$, so the difference is $0$.
+\hp
+\end{proof}
+
+\begin{scope}
+In words: in a stationary walk, the average change of any quantity over one step is $0$. This is the
+\emph{only} place where stationarity enters the main theorem.
+\end{scope}
+
+\begin{theorem}[Gap identity]\label{thm:gap}
+For every stationary chain $(P,\pi)$ supported on $A$,
+\[
+\log\lambda-h(P,\pi)=\sum_i\pi_i\,\KL{P_{i\cdot}}{Q_{i\cdot}} ,
+\]
+where $P_{i\cdot}$, $Q_{i\cdot}$ are the $i$-th rows.
+\end{theorem}
+
+\given $(P,\pi)$ stationary, $P$ supported on $A$; $Q$ as in Definition~\ref{def:parry}.
+\toprove the identity above.
+
+\begin{proof}
+\stp1 Every relative entropy is defined.
+\begin{align*}
+&P_{ij}>0\\
+\implies&A_{ij}=1 \why{$P$ supported on $A$}\\
+\implies&Q_{ij}>0. \why{Proposition~\ref{prop:Q}}
+\end{align*}
+$\therefore$ the condition ``$p_j>0\Rightarrow q_j>0$'' of Definition~\ref{def:entropy} holds for every row.
+
+\stp2 Expand. Let $E=\{(i,j):P_{ij}>0\}$.
+\begin{align*}
+&\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}=\sum_i\pi_i\sum_{j:\,P_{ij}>0}P_{ij}\log\frac{P_{ij}}{Q_{ij}}\\
+\implies&\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}=\underbrace{\sum_{(i,j)\in E}\pi_iP_{ij}\log P_{ij}}_{(\mathrm{I})}
+-\underbrace{\sum_{(i,j)\in E}\pi_iP_{ij}\log Q_{ij}}_{(\mathrm{II})}. \why{$\log\frac ab=\log a-\log b$}
+\end{align*}
+
+\stp3 Term (I). Pairs outside $E$ have $P_{ij}=0$ and contribute $0\log0=0$.
+\[
+\implies(\mathrm{I})=\sum_i\pi_i\sum_jP_{ij}\log P_{ij}=-h(P,\pi). \why{definition of $h$}
+\]
+
+\stp4 Term (II). For $(i,j)\in E$, $A_{ij}=1$, so
+\begin{align*}
+&\log Q_{ij}=\log v_j-\log v_i-\log\lambda\\
+\implies&(\mathrm{II})=\sum_{(i,j)\in E}\pi_iP_{ij}(\log v_j-\log v_i)-\log\lambda\sum_{(i,j)\in E}\pi_iP_{ij}\\
+\implies&(\mathrm{II})=\sum_{i,j}\pi_iP_{ij}(\log v_j-\log v_i)-\log\lambda\sum_{i,j}\pi_iP_{ij}
+\why{terms with $P_{ij}=0$ are $0$}\\
+\implies&(\mathrm{II})=0-\log\lambda\sum_{i,j}\pi_iP_{ij} \why{Lemma~\ref{lem:telescope}, $f_i=\log v_i$}\\
+\implies&(\mathrm{II})=-\log\lambda\sum_i\pi_i \why{$\sum_jP_{ij}=1$}\\
+\implies&(\mathrm{II})=-\log\lambda. \why{$\sum_i\pi_i=1$}
+\end{align*}
+
+\stp5 Combine Steps 2--4.
+\begin{align*}
+&\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}=-h(P,\pi)-(-\log\lambda)\\
+\implies&\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}=\log\lambda-h(P,\pi).
+\end{align*}
+\hp
+\end{proof}
+
+\begin{scope}
+\textbf{General:} the identity holds for \emph{every} stationary pair on \emph{every} irreducible $A$:
+directed or undirected, periodic or not; $P$ need not be irreducible; $P$ may put probability $0$ on some
+allowed moves; if $P$ has several stationary distributions, it holds for each.\\
+\textbf{What it uses:} only $Av=\lambda v$ with $v>0$, and stationarity (once, in Step 4). The left
+eigenvector $u$ is never used.\\
+\textbf{What it does not cover:} a $P$ that puts positive probability on a forbidden move (then the
+divergence would be $+\infty$), and weighted graphs (where an extra term appears).
+\end{scope}
+
+\begin{lemma}[Gibbs' inequality; proof in Lemma~\ref{lem:gibbs}]\label{lem:gibbs-main}
+$\KL{p}{q}\ge0$, and $\KL pq=0\iff p=q$.
+\end{lemma}
+
+\begin{theorem}[The most random walk]\label{thm:main}
+Let $(P,\pi)$ be a stationary chain supported on $A$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $h(P,\pi)\le\log\lambda$.
+\item $h(Q,\rho)=\log\lambda$.
+\item $h(P,\pi)=\log\lambda\implies P=Q$ and $\pi=\rho$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\stp{(a)} Each term on the right of Theorem~\ref{thm:gap} is $\ge0$.
+\begin{align*}
+&\pi_i\ge0\ \text{ and }\ \KL{P_{i\cdot}}{Q_{i\cdot}}\ge0\quad\forall i \why{Lemma~\ref{lem:gibbs-main}}\\
+\implies&\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}\ge0\\
+\implies&\log\lambda-h(P,\pi)\ge0 \why{Theorem~\ref{thm:gap}}\\
+\implies&h(P,\pi)\le\log\lambda.
+\end{align*}
+(This is a second proof of Theorem~\ref{thm:ceiling}, with no counting.)
+
+\stp{(b)} $(Q,\rho)$ is a stationary chain supported on $A$ (Propositions~\ref{prop:Q},~\ref{prop:rho}).
+\begin{align*}
+&\log\lambda-h(Q,\rho)=\sum_i\rho_i\KL{Q_{i\cdot}}{Q_{i\cdot}} \why{Theorem~\ref{thm:gap} with $P=Q$}\\
+\implies&\log\lambda-h(Q,\rho)=0 \why{$\KL qq=0$}\\
+\implies&h(Q,\rho)=\log\lambda.
+\end{align*}
+
+\stp{(c)} Assume $h(P,\pi)=\log\lambda$. Let $T=\{i:\pi_i>0\}$.
+\begin{align*}
+&\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}=0 \why{Theorem~\ref{thm:gap}}\\
+\implies&\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}=0\quad\forall i \why{sum of terms $\ge0$ is $0$}\\
+\implies&\KL{P_{i\cdot}}{Q_{i\cdot}}=0\quad\forall i\in T \why{$\pi_i>0$ on $T$}\\
+\implies&P_{i\cdot}=Q_{i\cdot}\quad\forall i\in T. \why{equality case of Lemma~\ref{lem:gibbs-main}}
+\end{align*}
+This only gives the rows in $T$. Now I show $T=V$.
+\begin{itemize}
+\item $T\ne\emptyset$, since $\sum_i\pi_i=1$.
+\item $T$ is closed under allowed moves:
+\begin{align*}
+&i\in T,\ A_{ij}=1\\
+\implies&P_{ij}=Q_{ij}>0 \why{row $i$ of $P$ = row $i$ of $Q$; Proposition~\ref{prop:Q}}\\
+\implies&\pi_j=\sum_k\pi_kP_{kj}\ge\pi_iP_{ij}>0 \why{stationarity; all terms $\ge0$}\\
+\implies&j\in T.
+\end{align*}
+\item Take $i\in T$ and any $j\in V$. $\exists$ a walk $i=i_0\to i_1\to\dots\to i_n=j$
+(irreducibility). Applying the previous point $n$ times, $i_1,\dots,i_n\in T$. So $j\in T$.
+\end{itemize}
+\begin{align*}
+\implies&T=V\\
+\implies&P_{i\cdot}=Q_{i\cdot}\quad\forall i\in V\\
+\implies&P=Q\\
+\implies&\pi=\rho. \why{$\rho$ is the only stationary distribution of $Q$, Proposition~\ref{prop:rho}}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{scope}
+\textbf{The full answer to my question, for Markov walks:} on every irreducible graph, the largest entropy
+rate is $\log\lambda$; the Parry walk reaches it; nothing else does.\\
+\textbf{Where irreducibility mattered:} only in (c), to spread ``$P=Q$'' from $T$ to all of $V$. For a
+reducible $A$, uniqueness can fail (two disjoint copies of the same graph give two optimal walks).\\
+\textbf{Beyond Markov walks:} uniqueness also holds among \emph{all} stationary processes on the graph;
+I prove that separately in Theorem~\ref{thm:all-processes}.\\
+\textbf{History:} the maximum and the optimal probabilities go back to Shannon~\cite{shannon}; the
+uniqueness among all processes to Parry~\cite{parry}.
+\end{scope}
+
+%=====================================================================
+\section{The puzzle resolved}\label{sec:resolved}
+
+For the strings of Section~\ref{sec:puzzle}: $v=(\varphi,1)$, $\lambda=\varphi$.
+
+\stp1 The Parry walk.
+\begin{align*}
+&Q_{00}=\frac{v_0}{\varphi v_0}=\frac1\varphi,\qquad Q_{01}=\frac{v_1}{\varphi v_0}=\frac1{\varphi^2},\qquad
+Q_{10}=\frac{v_0}{\varphi v_1}=1,\qquad Q_{11}=0\\
+\implies&Q=\begin{pmatrix}1/\varphi&1/\varphi^2\\1&0\end{pmatrix}\approx\begin{pmatrix}0.618&0.382\\1&0\end{pmatrix}.
+\end{align*}
+Check row $0$: $\dfrac1\varphi+\dfrac1{\varphi^2}=\dfrac{\varphi+1}{\varphi^2}=\dfrac{\varphi^2}{\varphi^2}=1$. \checkmark
+
+\stp2 Its stationary distribution. $A$ is symmetric, so $\rho\propto v^2$ (Proposition~\ref{prop:rho}).
+\begin{align*}
+&\rho\propto(\varphi^2,1)\\
+\implies&\rho=\Bigl(\frac{\varphi^2}{\varphi^2+1},\ \frac1{\varphi^2+1}\Bigr)\approx(0.7236,\ 0.2764).
+\why{$\varphi^2\approx2.618$}
+\end{align*}
+
+\stp3 Its entropy rate, computed directly.
+\begin{align*}
+&H(Q_{0\cdot})=-\frac1\varphi\log\frac1\varphi-\frac1{\varphi^2}\log\frac1{\varphi^2}\\
+\implies&H(Q_{0\cdot})=\frac1\varphi\log\varphi+\frac2{\varphi^2}\log\varphi\\
+\implies&H(Q_{0\cdot})=\frac{\varphi+2}{\varphi^2}\log\varphi\\
+\implies&H(Q_{0\cdot})=\frac{\varphi^2+1}{\varphi^2}\log\varphi \why{$\varphi+2=\varphi^2+1$}\\
+\implies&h(Q,\rho)=\rho_0H(Q_{0\cdot})+\rho_1\cdot0=\frac{\varphi^2}{\varphi^2+1}\cdot\frac{\varphi^2+1}{\varphi^2}\log\varphi\\
+\implies&h(Q,\rho)=\log\varphi. \why{agrees with Theorem~\ref{thm:main}(b)}
+\end{align*}
+
+\stp4 The gap through the identity. Row $1$ of $P$ and $Q$ are both $(1,0)$, so only row $0$ counts.
+\begin{align*}
+&\KL{(\tfrac12,\tfrac12)}{(\tfrac1\varphi,\tfrac1{\varphi^2})}=\tfrac12\log\frac{1/2}{1/\varphi}+\tfrac12\log\frac{1/2}{1/\varphi^2}\\
+\implies&\KL{\cdot}{\cdot}=\tfrac12\log\frac\varphi2+\tfrac12\log\frac{\varphi^2}2\\
+\implies&\KL{\cdot}{\cdot}=\tfrac32\log\varphi-\log2\approx0.028671\\
+\implies&\pi_0\KL{\cdot}{\cdot}=\tfrac23\bigl(\tfrac32\log\varphi-\log2\bigr)\\
+\implies&\pi_0\KL{\cdot}{\cdot}=\log\varphi-\tfrac23\log2\approx0.019114. \why{$=\log\lambda-h(P,\pi)$ \checkmark}
+\end{align*}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Quantity & Fair coin (simple walk) & Parry walk\\
+\midrule
+Probability of writing $1$ after $0$ & $0.5$ & $0.382$\\
+Uncertainty of that choice (nats) & $0.6931$ & $0.6650$\\
+Long-run fraction of time in state $0$ & $0.6667$ & $0.7236$\\
+Long-run fraction of $1$s & $0.3333$ & $0.2764$\\
+Entropy rate (nats per symbol) & $0.4621$ & $0.4812$\\
+Entropy rate (bits per symbol) & $0.6667$ & $0.6942$\\
+\bottomrule
+\end{tabular}
+\caption{The two walks on strings with no two consecutive $1$s.}\label{tab:golden}
+\end{table}
+
+Why the fair coin loses: the optimal walk makes a slightly \emph{less} uncertain choice ($0.665$ against
+$0.693$), but it is in state $0$, where a choice exists, more often ($72.4\%$ against $66.7\%$). The
+product is larger.
+
+For ``no $k$ consecutive $1$s'' the fair coin's loss behaves like $(\log2-\tfrac12)\,2^{-k}$
+(Appendix~\ref{app:runs}).
+
+%=====================================================================
+\section{When is the fair choice already optimal?}\label{sec:fair}
+
+For each vertex $i$ I define the arithmetic and geometric means of $v$ over the out-neighbours of $i$:
+\[
+\AM_i=\frac1{d_i}\sum_{j\in N(i)}v_j,\qquad \GM_i=\Bigl(\prod_{j\in N(i)}v_j\Bigr)^{1/d_i}.
+\]
+
+\begin{theorem}[AM--GM form of the loss]\label{thm:amgm}
+Let $P$ be the simple walk on $A$ and $\pi$ its stationary distribution. Then
+\[
+\KL{P_{i\cdot}}{Q_{i\cdot}}=\log\frac{\AM_i}{\GM_i}\quad\forall i,\qquad\text{and}\qquad
+\log\lambda-h(P,\pi)=\sum_i\pi_i\log\frac{\AM_i}{\GM_i}.
+\]
+\end{theorem}
+
+\given $P_{ij}=A_{ij}/d_i$.
+\toprove the two formulas.
+
+\begin{proof}
+\stp1 $\pi$ exists, is unique and positive. The pattern of $P$ is $A$, which is irreducible, so this is
+Lemma~\ref{lem:unique-stat}. Also $P$ is supported on $A$.
+
+\stp2 Fix $i$. On $N(i)$: $P_{ij}=\dfrac1{d_i}$ and $Q_{ij}=\dfrac{v_j}{\lambda v_i}$. Off $N(i)$:
+$P_{ij}=0$.
+\begin{align*}
+&\KL{P_{i\cdot}}{Q_{i\cdot}}=\sum_{j\in N(i)}\frac1{d_i}\log\frac{1/d_i}{v_j/(\lambda v_i)}\\
+\implies&\KL{P_{i\cdot}}{Q_{i\cdot}}=\sum_{j\in N(i)}\frac1{d_i}\Bigl[\log\frac{\lambda v_i}{d_i}-\log v_j\Bigr]\\
+\implies&\KL{P_{i\cdot}}{Q_{i\cdot}}=\log\frac{\lambda v_i}{d_i}-\frac1{d_i}\sum_{j\in N(i)}\log v_j.
+\why{$\sum_{j\in N(i)}\frac1{d_i}=1$}
+\end{align*}
+
+\stp3 Recognise the two means.
+\begin{align*}
+&\lambda v_i=(Av)_i=\sum_{j\in N(i)}v_j=d_i\AM_i \why{row $i$ of $Av=\lambda v$}\\
+\implies&\frac{\lambda v_i}{d_i}=\AM_i,\\[3pt]
+&\frac1{d_i}\sum_{j\in N(i)}\log v_j=\log\Bigl(\prod_{j\in N(i)}v_j\Bigr)^{1/d_i}=\log\GM_i\\
+\implies&\KL{P_{i\cdot}}{Q_{i\cdot}}=\log\AM_i-\log\GM_i=\log\frac{\AM_i}{\GM_i}.
+\end{align*}
+
+\stp4 Multiply by $\pi_i$, sum over $i$, and use Theorem~\ref{thm:gap}.
+\hp
+\end{proof}
+
+\begin{scope}
+\textbf{General:} valid on every irreducible graph, directed or not. It writes the simple walk's loss
+vertex by vertex: vertex $i$ loses exactly when its neighbours have unequal ``prospects'' $v_j$.
+\end{scope}
+
+\begin{corollary}\label{cor:const}
+The simple walk has entropy rate $\log\lambda$ $\iff$ $v$ is constant on $N(i)$ for every $i$.
+\end{corollary}
+\begin{proof}
+\begin{align*}
+&h(P,\pi)=\log\lambda\\
+\Longleftrightarrow\;&\sum_i\pi_i\log\frac{\AM_i}{\GM_i}=0 \why{Theorem~\ref{thm:amgm}}\\
+\Longleftrightarrow\;&\log\frac{\AM_i}{\GM_i}=0\quad\forall i \why{each term $\ge0$ (Lemma~\ref{lem:amgm}) and $\pi_i>0$}\\
+\Longleftrightarrow\;&\AM_i=\GM_i\quad\forall i\\
+\Longleftrightarrow\;&v_j\text{ equal for all }j\in N(i),\ \forall i. \why{equality case of AM--GM, Lemma~\ref{lem:amgm}}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_loss.pdf}
+\caption{Each vertex $i$ carries its share $\pi_i\log(\AM_i/\GM_i)$ of the simple walk's loss. The shares
+add up to the gap $0.0637$ (computed).}\label{fig:loss}
+\end{figure}
+
+For undirected graphs this becomes a statement about degrees alone. A graph is \emph{bipartite} if
+$V=X\cup Y$, $X\cap Y=\emptyset$, and every edge joins $X$ to $Y$. It is \emph{regular} if all $d_i$ are
+equal.
+
+\begin{theorem}[Characterisation]\label{thm:char}
+Let $A^\T=A$ (connected undirected graph, loops allowed) and $P$ the simple walk. These are equivalent:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $h(P,\pi)=\log\lambda$;
+\item $P=Q$;
+\item $\exists\,c$ such that $d_id_j=c$ whenever $A_{ij}=1$ (for a loop: $d_i^2=c$);
+\item the graph is regular, or it is bipartite with all degrees equal on each side.
+\end{enumerate}
+In that case $\lambda=\sqrt c$ and $v_i\propto\sqrt{d_i}$.
+\end{theorem}
+
+\begin{proof}[Proof of the key steps]
+\stp{(a)$\Leftrightarrow$(b)} $\pi>0$ (Lemma~\ref{lem:unique-stat}). ``$\Rightarrow$'' is
+Theorem~\ref{thm:main}(c). ``$\Leftarrow$'': $P=Q$ makes every term in Theorem~\ref{thm:gap} zero.
+
+\stp{(b)$\Rightarrow$(c)} Take an edge $\{i,j\}$, so $A_{ij}=A_{ji}=1$.
+\begin{align*}
+&\frac1{d_i}=P_{ij}=Q_{ij}=\frac{v_j}{\lambda v_i}\quad\text{and}\quad\frac1{d_j}=P_{ji}=Q_{ji}=\frac{v_i}{\lambda v_j}
+\why{both directions; $A$ symmetric}\\
+\implies&\frac1{d_i}\cdot\frac1{d_j}=\frac{v_j}{\lambda v_i}\cdot\frac{v_i}{\lambda v_j} \why{multiply}\\
+\implies&\frac1{d_id_j}=\frac1{\lambda^2}\\
+\implies&d_id_j=\lambda^2.
+\end{align*}
+For a loop at $i$: $\dfrac1{d_i}=Q_{ii}=\dfrac{v_i}{\lambda v_i}=\dfrac1\lambda\implies d_i^2=\lambda^2$.
+So (c) holds with $c=\lambda^2$, the same constant on every edge.
+
+The other implications, (c)$\Rightarrow$(b) and (c)$\Leftrightarrow$(d), are in
+Appendix~\ref{proof:char}.
+\end{proof}
+
+\begin{scope}
+\textbf{The exact class of graphs:} the simple walk is optimal on an undirected connected graph exactly
+when it is regular or ``biregular''. So ``only regular graphs'' is false: a star with $r\ge2$ leaves is far
+from regular, yet it is bipartite with degrees $r$ and $1$, so its simple walk is optimal. The path with
+four vertices is bipartite but has degrees $1$ and $2$ on one side, so it is not (gap $0.0191$).\\
+\textbf{Only undirected:} Step (b)$\Rightarrow$(c) used both directions of an edge. For directed
+graphs see Corollary~\ref{cor:directed}.
+\end{scope}
+
+For directed graphs, closed walks are the right objects. For a walk $w=(i_0,\dots,i_n)$ write
+$P[w]=P_{i_0i_1}\cdots P_{i_{n-1}i_n}$. A \emph{cycle} is a closed walk $(i_0,\dots,i_k=i_0)$, $k\ge1$,
+with $i_0,\dots,i_{k-1}$ distinct.
+
+\begin{theorem}[Closed-walk criterion; proof in Appendix~\ref{proof:closed}]\label{thm:closed}
+Let $P$ be a transition matrix with $P_{ij}>0\iff A_{ij}=1$. Then
+\[
+P=Q\iff\exists\,\mu>0:\ P[w]=\mu^{-k}\ \text{ for every cycle $w$ of length $k$}.
+\]
+In that case $\mu=\lambda$, and $P[w]=\lambda^{-k}$ for every closed walk of length $k$.
+\end{theorem}
+
+\begin{corollary}[Directed graphs]\label{cor:directed}
+The simple walk on $A$ has entropy rate $\log\lambda$ $\iff$ $\exists\,\mu>0$ such that for every cycle
+$(i_0,\dots,i_k=i_0)$: $\;d_{i_0}d_{i_1}\cdots d_{i_{k-1}}=\mu^k$. Then $\mu=\lambda$.
+\end{corollary}
+\begin{proof}
+\begin{align*}
+&P[w]=\frac1{d_{i_0}}\cdots\frac1{d_{i_{k-1}}} \why{simple walk}\\
+\implies&\bigl(P[w]=\mu^{-k}\iff d_{i_0}\cdots d_{i_{k-1}}=\mu^k\bigr).
+\end{align*}
+The simple walk has $P_{ij}>0\iff A_{ij}=1$, so Theorem~\ref{thm:closed} applies:
+\begin{align*}
+&h(P,\pi)=\log\lambda\\
+\Longleftrightarrow\;&P=Q \why{Theorem~\ref{thm:main}(b),(c)}\\
+\Longleftrightarrow\;&\exists\mu>0:\ d_{i_0}\cdots d_{i_{k-1}}=\mu^k\ \text{for every cycle}. \why{Theorem~\ref{thm:closed}}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{scope}
+On an undirected graph, the cycle $i\to j\to i$ gives $d_id_j=\lambda^2$, which is (c) of
+Theorem~\ref{thm:char}: the undirected result is a special case. Directed graphs have more examples:
+every graph with constant out-degree, and graphs like Example~\ref{ex:directed}(2) whose out-degrees are
+not constant.
+\end{scope}
+
+%=====================================================================
+\section{Most random is not most spread out}\label{sec:chord}
+
+Take the cycle with $2m$ vertices, $m\ge2$, and add one chord between two opposite vertices.
+\begin{itemize}
+\item Before the chord: the graph is regular $\implies$ the simple walk is optimal (Theorem~\ref{thm:char}).
+\item After the chord: the chord ends have degree $3$, their cycle neighbours degree $2$, and
+$3\cdot3\ne3\cdot2$ $\Rightarrow$ (c) fails $\Rightarrow$ the simple walk is not optimal.
+\end{itemize}
+How much does it lose, and what does the optimal walk look like? I can answer both exactly.
+
+Label the chord ends $a$ and $b$. They are joined by two arcs, each with $m-1$ inner vertices. Every
+vertex gets a coordinate $k\in\{0,\dots,m\}$: its distance from $a$ along its own arc ($a$ has $k=0$, $b$
+has $k=m$). Because $m\ge2$, $a$ and $b$ are not neighbours on the cycle, so the chord is a new edge.
+
+\begin{theorem}[Ring with a chord]\label{thm:chord}
+Let $\theta=\theta_m>0$ be the unique solution of
+\begin{equation}\label{eq:theta}
+2\sinh\theta\,\tanh\frac{m\theta}{2}=1 .
+\end{equation}
+Then $\lambda=2\cosh\theta$, and $v=\cosh\bigl(\theta(k-\tfrac m2)\bigr)$ at a vertex with coordinate $k$
+is a Perron eigenvector.
+\end{theorem}
+
+\given the ring with chord; $\theta$ solving \eqref{eq:theta} (exists and is unique by
+Lemma~\ref{lem:theta}).
+\toprove $Av=2\cosh\theta\,v$ with $v>0$; then $\lambda=2\cosh\theta$.
+
+\begin{proof}
+Put $g(k)=\cosh\bigl(\theta(k-\frac m2)\bigr)$ and $\lambda'=2\cosh\theta$. Note
+$g(0)=g(m)=\cosh\frac{m\theta}2$ (cosh is even) and $g(m-k)=g(k)$.
+
+\stp1 Inner vertex, coordinate $k$ with $1\le k\le m-1$. Its two neighbours have coordinates $k-1$, $k+1$.
+Let $x=\theta(k-\frac m2)$.
+\begin{align*}
+&g(k-1)+g(k+1)=\cosh(x-\theta)+\cosh(x+\theta)\\
+\implies&g(k-1)+g(k+1)=2\cosh x\cosh\theta \why{$\cosh(x\pm\theta)=\cosh x\cosh\theta\pm\sinh x\sinh\theta$}\\
+\implies&g(k-1)+g(k+1)=\lambda'\,g(k).
+\end{align*}
+
+\stp2 Chord end $a$ ($k=0$). Its three neighbours: two vertices with $k=1$ (one per arc) and $b$.
+\begin{align*}
+&g(1)=\cosh\bigl(\tfrac{m\theta}2-\theta\bigr) \why{cosh is even}\\
+\implies&g(1)=\cosh\tfrac{m\theta}2\cosh\theta-\sinh\tfrac{m\theta}2\sinh\theta\\
+\implies&2g(1)+g(m)=2\cosh\tfrac{m\theta}2\cosh\theta-2\sinh\tfrac{m\theta}2\sinh\theta+\cosh\tfrac{m\theta}2\\
+\implies&2g(1)+g(m)=\lambda' g(0)+\cosh\tfrac{m\theta}2\Bigl(1-2\sinh\theta\tanh\tfrac{m\theta}2\Bigr)
+\why{$\sinh=\tanh\cdot\cosh$}\\
+\implies&2g(1)+g(m)=\lambda' g(0)+\cosh\tfrac{m\theta}2\cdot0 \why{by \eqref{eq:theta}}\\
+\implies&2g(1)+g(m)=\lambda' g(0).
+\end{align*}
+
+\stp3 Chord end $b$ ($k=m$). Its neighbours have coordinates $m-1,m-1,0$. Since $g(m-k)=g(k)$, this is
+the same equation as Step~2.
+
+\stp4 Conclude.
+\begin{align*}
+&(Av)_x=\lambda' v_x\quad\forall x\in V \why{Steps 1--3 cover every vertex}\\
+\implies&Av=\lambda' v,\quad v>0 \why{cosh $>0$}\\
+\implies&\lambda=\lambda'=2\cosh\theta. \why{Theorem~\ref{thm:pf-main}}
+\end{align*}
+\hp
+\end{proof}
+
+Check, $m=2$ (four-cycle plus a chord): put $c=\cosh\theta$. Then $\tanh\theta=\sinh\theta/c$, so
+\begin{align*}
+&2\sinh\theta\cdot\frac{\sinh\theta}{c}=1\\
+\implies&2(c^2-1)=c \why{$\sinh^2=\cosh^2-1$}\\
+\implies&2c^2-c-2=0\\
+\implies&c=\frac{1+\sqrt{17}}{4} \why{$c>0$}\\
+\implies&\lambda=2c=\frac{1+\sqrt{17}}2\approx2.5616, \why{matches direct diagonalisation}
+\end{align*}
+
+\begin{corollary}[The limit; proof in Appendix~\ref{proof:limits}]\label{cor:limits}
+As $m\to\infty$:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\theta_m$ decreases to $\log\varphi$, and $\lambda$ decreases to $\sqrt5$;
+\item the simple walk's entropy rate is $\log2+\dfrac{3\log(3/2)}{2m+1}\to\log2$, so its gap tends to
+$\log(\sqrt5/2)\approx0.1116$;
+\item under the Parry walk, $\rho(\{a,b\})\to1/\sqrt5\approx0.447$, and the mass within distance $r$ of the
+chord tends to $1-\frac{2}{\varphi\sqrt5}\varphi^{-2r}$; under the simple walk,
+$\pi(\{a,b\})=\frac3{2m+1}\to0$.
+\end{enumerate}
+\end{corollary}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_ring.pdf}
+\caption{Ring of $40$ vertices, chord $0$--$20$ (computed). Parry walk: $44.7\%$ of the mass on the two
+chord ends. Simple walk: $7.3\%$.}\label{fig:ring}
+\end{figure}
+
+\begin{scope}
+\textbf{Exact, for one family:} Theorem~\ref{thm:chord} holds for every $m\ge2$; the limits are proved.
+\textbf{The message:} one extra edge changes the optimal walk everywhere. On a long ring the walker of
+maximal entropy spends almost half its time on two vertices, and all but about $0.5\%$ within five steps of
+the chord. The simple walk spreads evenly, yet its loss does not fade; it grows to $\log(\sqrt5/2)$.\\
+\textbf{Why:} $v$ decays like $\varphi^{-k}$ away from the chord, and $\rho\propto v^2$.\\
+\textbf{Related:} a pendant vertex instead of a chord gives $\lambda\to\varphi^{3/2}$
+(Theorem~\ref{thm:pendant}); over all graphs the loss is unbounded (Proposition~\ref{prop:lollipop}).
+Burda et al.~\cite{burda09} saw the same concentration on lattices with a few random missing edges (their
+argument is heuristic and numerical; Appendix~\ref{app:computation} repeats one sample).
+\end{scope}
+
+%=====================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+I have shown three things.
+
+First, fair local choices do not give the most random journeys. The walk must weigh each neighbour by its
+future prospects, and the Perron eigenvector measures those.
+
+Second, one identity,
+$\log\lambda-h(P,\pi)=\sum_i\pi_i\KL{P_{i\cdot}}{Q_{i\cdot}}$, gives the maximum, its uniqueness, and
+the exact loss of every other walk. For the simple walk the loss is an average of
+$\log(\AM_i/\GM_i)$.
+
+Third, maximal randomness of the journey can go together with strong concentration of the walker.
+
+Two questions I could not settle. Which connected graph with $N$ vertices maximises the simple walk's
+loss? (For $N\le7$ a search finds a clique with a tail, Remark~\ref{rem:search}; I claim nothing beyond
+that.) And which directed graphs satisfy the cycle criterion of Corollary~\ref{cor:directed}, beyond the
+two families I found? Everything here is about finite graphs.
+
+%=====================================================================
+\appendix
+\section{Background proofs}\label{app:background}
+
+\begin{lemma}[Powers count walks]\label{lem:count}
+$\forall n\ge0$: $(A^n)_{ij}$ is the number of walks of length $n$ from $i$ to $j$.
+\end{lemma}
+\begin{proof}
+By induction on $n$. Let $c_n(i,j)$ be the number of walks of length $n$ from $i$ to $j$.
+
+\stp{1 (base, $n=0$)} The only walk of length $0$ from $i$ is $(i)$.
+\[
+\implies c_0(i,j)=\begin{cases}1,&i=j\\0,&i\ne j\end{cases}=I_{ij}=(A^0)_{ij}.
+\]
+
+\stp{2 (induction)} Assume $c_n(i,j)=(A^n)_{ij}\ \forall i,j$. Every walk of length $n+1$ from $i$ to $j$
+has exactly one second-to-last vertex $k$. It splits uniquely as (walk of length $n$ from $i$ to $k$) +
+(move $k\to j$). Different $k$ give different walks, and every such pair gives a walk.
+\begin{align*}
+\implies&c_{n+1}(i,j)=\sum_kc_n(i,k)\,A_{kj} \why{the move $k\to j$ exists iff $A_{kj}=1$}\\
+\implies&c_{n+1}(i,j)=\sum_k(A^n)_{ik}A_{kj} \why{induction hypothesis}\\
+\implies&c_{n+1}(i,j)=(A^{n+1})_{ij}. \why{matrix product}
+\end{align*}
+\hp\ Summing over $i,j$: $W_n=\sum_{i,j}(A^n)_{ij}=\one^\T A^n\one$.
+\end{proof}
+
+For the next theorem only I allow weights: $M$ is $N\times N$ with $M_{ij}\ge0$, and its \emph{pattern}
+is $A_{ij}=1$ if $M_{ij}>0$, else $0$. $M$ is irreducible if its pattern is. Expanding the product,
+\[
+(M^n)_{ij}=\sum_{\text{walks }(i=i_0,\dots,i_n=j)\text{ of the pattern}}M_{i_0i_1}\cdots M_{i_{n-1}i_n},
+\]
+a sum of positive terms; so $(M^n)_{ij}>0\iff\exists$ a walk of length $n$ from $i$ to $j$.
+
+\begin{theorem}[Perron--Frobenius, the part I use]\label{thm:pf}
+Let $M\ge0$ be irreducible. Then:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $\exists\,\lambda>0,\ v>0$ with $Mv=\lambda v$;
+\item $\exists\,u>0$ with $u^\T M=\lambda u^\T$ (same $\lambda$);
+\item $w\ge0,\ w\ne0,\ Mw=\theta w\implies\theta=\lambda$ and $w=tv$ for some $t>0$;
+\item every complex eigenvalue $\theta$ of $M$ has $|\theta|\le\lambda$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+I follow Wielandt's argument. Let $B=(I+M)^{N-1}=\sum_{k=0}^{N-1}\binom{N-1}{k}M^k$.
+
+\stp{0} Every entry of $B$ is positive. Fix $i,j$.
+\begin{itemize}
+\item $i=j$: the $k=0$ term gives $B_{ii}\ge1>0$.
+\item $i\ne j$: $\exists$ a walk from $i$ to $j$ (irreducible). Take a shortest one, of length $k$.
+\begin{align*}
+&\text{if }i_a=i_b\text{ for some }a<b\\
+\implies&\text{deleting }i_{a+1},\dots,i_b\text{ gives a shorter walk from $i$ to $j$} \why{contradiction}\\
+\implies&i_0,\dots,i_k\text{ are distinct}\\
+\implies&k+1\le N\implies k\le N-1\\
+\implies&B_{ij}\ge\tbinom{N-1}{k}(M^k)_{ij}>0. \why{all terms $\ge0$}
+\end{align*}
+\end{itemize}
+Consequences: $y\ge0,\ y\ne0\implies(By)_i=\sum_jB_{ij}y_j>0\ \forall i$. And $BM=MB$ ($B$ is a polynomial
+in $M$).
+
+\stp{1} A maximisation. For $x\ge0$, $x\ne0$ let $r(x)=\min\{(Mx)_i/x_i:\ x_i>0\}\ (\ge0)$.
+\begin{itemize}
+\item $Mx\ge r(x)\,x$: if $x_i>0$ this is the definition; if $x_i=0$, $(Mx)_i\ge0=r(x)x_i$.
+\item $r(tx)=r(x)$ for $t>0$.
+\item $r(Bx)\ge r(x)$:
+\begin{align*}
+&Mx-r(x)x\ge0\\
+\implies&B\bigl(Mx-r(x)x\bigr)\ge0 \why{$B\ge0$}\\
+\implies&M(Bx)\ge r(x)\,Bx \why{$BM=MB$}\\
+\implies&r(Bx)=\min_i\frac{(MBx)_i}{(Bx)_i}\ge r(x). \why{$Bx>0$ by Step 0}
+\end{align*}
+\end{itemize}
+Let $\Delta=\{x\ge0:\sum_ix_i=1\}$ and $K=B(\Delta)$.
+\begin{align*}
+&\Delta\text{ compact},\ x\mapsto Bx\text{ continuous}\implies K\text{ compact}\\
+&K\subset\{x>0\} \why{Step 0}\\
+&r(x)=\min_i(Mx)_i/x_i\text{ is continuous on }\{x>0\} \why{min of finitely many continuous maps}\\
+\implies&\exists\,z\in K:\ r(z)=\max_Kr=:\lambda. \why{extreme value theorem}
+\end{align*}
+This $\lambda$ is the maximum of $r$ over \emph{all} $x\ge0$, $x\ne0$: with $x'=x/\sum_ix_i\in\Delta$,
+\[
+r(x)=r(x')\le r(Bx')\le\lambda. \why{$Bx'\in K$}
+\]
+
+\stp{2} $z$ is an eigenvector. Let $y=Mz-\lambda z$; then $y\ge0$ (first bullet of Step 1).
+\begin{align*}
+&\text{suppose }y\ne0\\
+\implies&By>0 \why{Step 0}\\
+\implies&M(Bz)-\lambda Bz>0\ \text{ in every coordinate} \why{$BM=MB$}\\
+\implies&r(Bz)>\lambda \why{min of finitely many numbers $>\lambda$}
+\end{align*}
+This contradicts Step 1. $\therefore y=0$, i.e.\ $Mz=\lambda z$. Put $v=z>0$.
+
+$\lambda>0$: row $1$ of $M$ has some $M_{1j}>0$ (a walk of length $\ge1$ leaves vertex $1$), so
+$\lambda=(Mv)_1/v_1>0$. This is (i).
+
+\stp{3} Left eigenvector. $M^\T\ge0$ is irreducible (reverse every walk).
+\begin{align*}
+\implies&\exists\,\lambda'>0,\ u>0:\ M^\T u=\lambda'u \why{(i) for $M^\T$}\\
+\implies&\lambda'\,u^\T v=(M^\T u)^\T v=u^\T Mv=\lambda\,u^\T v\\
+\implies&\lambda'=\lambda. \why{$u^\T v>0$}
+\end{align*}
+This is (ii).
+
+\stp{4} Uniqueness. Let $w\ge0$, $w\ne0$, $Mw=\theta w$.
+\begin{align*}
+&\theta\,u^\T w=u^\T Mw=\lambda\,u^\T w\implies\theta=\lambda. \why{$u^\T w>0$}
+\end{align*}
+Let $t=\min_iw_i/v_i\ge0$ and $y=w-tv$.
+\begin{align*}
+\implies&y\ge0,\ \ y_{i^*}=0\text{ for a minimising }i^*,\ \ My=\lambda y\\
+\implies&By=(1+\lambda)^{N-1}y \why{$(I+M)y=(1+\lambda)y$}\\
+\implies&(By)_{i^*}=0\\
+\implies&y=0 \why{otherwise $By>0$ by Step 0}\\
+\implies&w=tv,\ \ t>0. \why{$w\ne0$}
+\end{align*}
+This is (iii).
+
+\stp{5} Let $Mx=\theta x$, $x\in\mathbb C^N$, $x\ne0$, and $|x|=(|x_1|,\dots,|x_N|)$.
+\begin{align*}
+&|\theta|\,|x_i|=\Bigl|\sum_jM_{ij}x_j\Bigr|\le\sum_jM_{ij}|x_j|\quad\forall i \why{triangle inequality}\\
+\implies&|\theta|\,u^\T|x|\le u^\T M|x|=\lambda\,u^\T|x| \why{multiply by $u_i>0$, sum}\\
+\implies&|\theta|\le\lambda. \why{$u^\T|x|>0$}
+\end{align*}
+This is (iv). \hp
+\end{proof}
+
+\begin{lemma}[Stationary distributions]\label{lem:unique-stat}
+If $P$ is a transition matrix with irreducible pattern, then $P$ has exactly one stationary distribution,
+and it is positive.
+\end{lemma}
+\begin{proof}
+Apply Theorem~\ref{thm:pf} to $M=P^\T$ (its pattern is the transpose of an irreducible pattern, hence
+irreducible). Let $\lambda_M$, $\tilde\pi>0$ be its Perron pair: $P^\T\tilde\pi=\lambda_M\tilde\pi$.
+\begin{align*}
+&\one^\T P^\T=(P\one)^\T=\one^\T \why{rows of $P$ sum to $1$}\\
+\implies&\one^\T\tilde\pi=\one^\T P^\T\tilde\pi=\lambda_M\one^\T\tilde\pi\\
+\implies&\lambda_M=1 \why{$\one^\T\tilde\pi>0$}\\
+\implies&P^\T\tilde\pi=\tilde\pi\\
+\implies&\pi:=\tilde\pi/\textstyle\sum_i\tilde\pi_i\text{ is stationary and }\pi>0.
+\end{align*}
+Uniqueness: if $\pi'$ is stationary, then $\pi'\ge0$, $\pi'\ne0$, $P^\T\pi'=\pi'$.
+\begin{align*}
+\implies&\pi'=t\pi \why{Theorem~\ref{thm:pf}(iii)}\\
+\implies&t=1. \why{both sum to $1$}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{lemma}[Growth of the number of walks]\label{lem:bounds}
+$\forall n\ge0$: $\;(S/\vmax)\lambda^n\le W_n\le(S/\vmin)\lambda^n$, where $S=\sum_iv_i$.
+\end{lemma}
+\begin{proof}
+\begin{align*}
+&\vmin\le v_i\le\vmax\quad\forall i\\
+\implies&\frac{v}{\vmax}\le\one\le\frac{v}{\vmin} \why{componentwise}\\
+\implies&\frac{A^nv}{\vmax}\le A^n\one\le\frac{A^nv}{\vmin} \why{$A^n\ge0$ keeps $\le$}\\
+\implies&\frac{\lambda^nv}{\vmax}\le A^n\one\le\frac{\lambda^nv}{\vmin} \why{$A^nv=\lambda^nv$}\\
+\implies&\frac{S}{\vmax}\lambda^n\le\one^\T A^n\one\le\frac{S}{\vmin}\lambda^n \why{sum coordinates}\\
+\implies&\frac{S}{\vmax}\lambda^n\le W_n\le\frac{S}{\vmin}\lambda^n. \why{Lemma~\ref{lem:count}}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{remark}[No sharper statement in general]\label{rem:star}
+$W_n/\lambda^n$ need not converge. Star with centre and $r\ge2$ leaves:
+\begin{align*}
+&v=(\sqrt r,1,\dots,1),\ Av=(r,\sqrt r,\dots,\sqrt r)=\sqrt r\,v\implies\lambda=\sqrt r\\
+&A\one=(r,1,\dots,1)^\T,\quad A^2\one=(r,r,\dots,r)^\T=r\one\\
+\implies&W_{2k}=\one^\T r^k\one=(1+r)\,r^k=(1+r)\lambda^{2k}\\
+\implies&W_{2k+1}=\one^\T r^kA\one=2r\cdot r^k=2\sqrt r\,\lambda^{2k+1}.
+\end{align*}
+Since $1+r-2\sqrt r=(\sqrt r-1)^2>0$, the ratio alternates between two values. So ``$W_n\sim C\lambda^n$''
+is false for periodic graphs; the two-sided bound is the correct statement, and it is all I need.
+\end{remark}
+
+\begin{lemma}[Gibbs' inequality]\label{lem:gibbs}
+Let $p,q$ be probability vectors with $p_j>0\Rightarrow q_j>0$. Then $\KL pq\ge0$, and $=0\iff p=q$.
+\end{lemma}
+\begin{proof}
+\stp1 $\log t\le t-1$ for $t>0$, equality only at $t=1$. Let $f(t)=t-1-\log t$.
+\begin{align*}
+&f'(t)=1-\tfrac1t\ \begin{cases}<0,&0<t<1\\>0,&t>1\end{cases}\\
+\implies&f\text{ has its minimum on }(0,\infty)\text{ only at }t=1,\ f(1)=0\\
+\implies&f(t)\ge0,\ \text{ with }f(t)=0\iff t=1.
+\end{align*}
+\stp2 Put $t=q_j/p_j$ for each $j$ with $p_j>0$.
+\begin{align*}
+&-\KL pq=\sum_{p_j>0}p_j\log\frac{q_j}{p_j}\\
+\implies&-\KL pq\le\sum_{p_j>0}p_j\Bigl(\frac{q_j}{p_j}-1\Bigr) \why{Step 1}\\
+\implies&-\KL pq\le\sum_{p_j>0}q_j-1\\
+\implies&-\KL pq\le0. \why{$\sum_{p_j>0}q_j\le\sum_jq_j=1$}
+\end{align*}
+\stp3 Equality. If $\KL pq=0$, both $\le$ above are $=$.
+\begin{itemize}
+\item First: $q_j/p_j=1\ \forall j$ with $p_j>0$ $\implies q_j=p_j$ there.
+\item Second: $\sum_{p_j>0}q_j=1\implies q_j=0$ where $p_j=0$.
+\end{itemize}
+$\implies p=q$. Conversely $p=q\implies$ every $\log1=0$. \hp
+\end{proof}
+
+\begin{lemma}\label{lem:logM}
+If the distribution of $X$ lives on at most $M$ values, then $H(X)\le\log M$.
+\end{lemma}
+\begin{proof}
+Let $q$ be uniform on a set of $M$ elements containing those values, $p$ the law of $X$.
+\begin{align*}
+&0\le\KL pq=\sum_{p_j>0}p_j\log\frac{p_j}{1/M} \why{Lemma~\ref{lem:gibbs}}\\
+\implies&0\le\log M\sum_{p_j>0}p_j+\sum_{p_j>0}p_j\log p_j\\
+\implies&0\le\log M-H(X)\implies H(X)\le\log M.
+\end{align*}
+\hp
+\end{proof}
+
+Conditional entropy: $H(Y\mid X)=\sum_{x:\,p(x)>0}p(x)\,H(Y\mid X=x)$, where $H(Y\mid X=x)$ is the entropy
+of $p(\cdot\mid x)$.
+
+\begin{lemma}[Chain rule and conditioning]\label{lem:chain}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $H(X,Y)=H(X)+H(Y\mid X)$; more generally\\
+$H(X_0,\dots,X_n)=H(X_0)+\sum_{k=1}^nH(X_k\mid X_0,\dots,X_{k-1})$.
+\item $H(Y\mid X,Z)\le H(Y\mid X)$, with equality iff $p(y\mid x,z)=p(y\mid x)$ $\forall y$ and
+$\forall(x,z)$ with $p(x,z)>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\stp{(a)} For $p(x,y)>0$:
+\begin{align*}
+&p(x,y)=p(x)\,p(y\mid x)\\
+\implies&\log p(x,y)=\log p(x)+\log p(y\mid x)\\
+\implies&-\sum_{x,y}p(x,y)\log p(x,y)=-\sum_{x,y}p(x,y)\log p(x)-\sum_{x,y}p(x,y)\log p(y\mid x)\\
+\implies&H(X,Y)=-\sum_xp(x)\log p(x)-\sum_xp(x)\sum_yp(y\mid x)\log p(y\mid x) \why{$\sum_yp(x,y)=p(x)$}\\
+\implies&H(X,Y)=H(X)+H(Y\mid X).
+\end{align*}
+For many variables, apply this to $\bigl((X_0,\dots,X_{k-1}),X_k\bigr)$ for $k=n,n-1,\dots,1$.
+
+\stp{(b)} If $p(x,y,z)>0$ then $p(x,y)>0$, so $p(y\mid x)>0$; the divergences below are defined.
+\begin{align*}
+&\sum_{p(x,z)>0}p(x,z)\,\KL{p(\cdot\mid x,z)}{p(\cdot\mid x)}\\
+&\quad=\sum_{p(x,y,z)>0}p(x,y,z)\log p(y\mid x,z)-\sum_{p(x,y,z)>0}p(x,y,z)\log p(y\mid x)\\
+&\quad=-H(Y\mid X,Z)+H(Y\mid X). \why{sum the second over $z$}
+\end{align*}
+Each term on the left is $\ge0$ (Lemma~\ref{lem:gibbs}) $\implies H(Y\mid X)-H(Y\mid X,Z)\ge0$. Equality
+$\iff$ every divergence with weight $p(x,z)>0$ is $0$ $\iff p(\cdot\mid x,z)=p(\cdot\mid x)$. \hp
+\end{proof}
+
+\begin{lemma}[Block entropy of a stationary chain]\label{lem:block}
+For a stationary chain $(P,\pi)$: every $X_k$ has law $\pi$, and $H(X_0,\dots,X_n)=H(\pi)+n\,h(P,\pi)$.
+\end{lemma}
+\begin{proof}
+\stp1 $X_k\sim\pi$.
+\begin{align*}
+&\Pr(X_1=i_1,\dots,X_n=i_n)=\sum_{i_0}\pi_{i_0}P_{i_0i_1}P_{i_1i_2}\cdots \why{sum \eqref{eq:chain} over $i_0$}\\
+\implies&\Pr(X_1=i_1,\dots,X_n=i_n)=\pi_{i_1}P_{i_1i_2}\cdots P_{i_{n-1}i_n}. \why{stationarity}
+\end{align*}
+Repeat $k$ times, then sum over the later coordinates (rows sum to $1$) $\implies\Pr(X_k=i)=\pi_i$.
+
+\stp2 The conditional law depends only on the last state. For a history of positive probability:
+\begin{align*}
+&\Pr(X_k=j\mid X_0=i_0,\dots,X_{k-1}=i_{k-1})=\frac{\pi_{i_0}P_{i_0i_1}\cdots P_{i_{k-1}j}}{\pi_{i_0}P_{i_0i_1}\cdots P_{i_{k-2}i_{k-1}}}\\
+\implies&\Pr(X_k=j\mid\text{history})=P_{i_{k-1}j}\\
+\implies&H(X_k\mid X_0,\dots,X_{k-1}=\text{history})=H(P_{i_{k-1}\cdot}).
+\end{align*}
+\stp3 Average over histories. Only the last state matters, and $X_{k-1}\sim\pi$ (Step 1):
+\[
+\implies H(X_k\mid X_0,\dots,X_{k-1})=\sum_i\pi_iH(P_{i\cdot})=h(P,\pi).
+\]
+\stp4 Chain rule (Lemma~\ref{lem:chain}(a)) with $H(X_0)=H(\pi)$:
+\[
+\implies H(X_0,\dots,X_n)=H(\pi)+\underbrace{h(P,\pi)+\dots+h(P,\pi)}_{n}=H(\pi)+n\,h(P,\pi).
+\]
+\hp
+\end{proof}
+
+\begin{lemma}[AM--GM with equality]\label{lem:amgm}
+For $x_1,\dots,x_d>0$: $\;\frac1d\sum_jx_j\ge\bigl(\prod_jx_j\bigr)^{1/d}$, with equality iff all $x_j$
+are equal.
+\end{lemma}
+\begin{proof}
+Let $p$ be uniform on $\{1,\dots,d\}$ and $q_j=x_j/\sum_kx_k$.
+\begin{align*}
+&\KL pq=\sum_j\frac1d\log\frac{1/d}{x_j/\sum_kx_k}\\
+\implies&\KL pq=\log\Bigl(\frac1d\sum_kx_k\Bigr)-\frac1d\sum_j\log x_j\\
+\implies&\KL pq=\log\frac{\AM}{\GM}\ge0 \why{Lemma~\ref{lem:gibbs}}\\
+\implies&\AM\ge\GM.
+\end{align*}
+Equality $\iff p=q\iff q_j=\frac1d\ \forall j\iff$ all $x_j$ equal. \hp
+\end{proof}
+
+%=====================================================================
+\section{Structure theorems}\label{app:structure}
+
+\subsection{Uniqueness among all stationary processes}\label{sub:all}
+
+A \emph{stationary process} on $V$ is a sequence $X_0,X_1,\dots$ with
+$(X_k,\dots,X_{k+n})\overset{d}{=}(X_0,\dots,X_n)\ \forall k,n\ge0$. It is \emph{supported on $A$} if
+$\Pr(A_{X_0X_1}=1)=1$ (then by stationarity every move is allowed with probability $1$). Markov chains are
+a special case.
+
+\begin{theorem}[Parry]\label{thm:all-processes}
+Let $(X_k)$ be a stationary process supported on $A$. Then the limit
+$h=\lim_{n\to\infty}\tfrac1nH(X_0,\dots,X_n)$ exists and $h\le\log\lambda$. If $h=\log\lambda$, the process is the stationary chain $(Q,\rho)$.
+\end{theorem}
+
+\given a stationary process on the graph, not assumed Markov.
+\toprove the limit exists, $h\le\log\lambda$, and equality forces the law of $(Q,\rho)$.
+
+\begin{proof}
+Let $a_k=H(X_k\mid X_0,\dots,X_{k-1})$, $k\ge1$.
+
+\stp1 $(a_k)$ is non-increasing.
+\begin{align*}
+&a_{k+1}=H(X_{k+1}\mid X_0,X_1,\dots,X_k)\\
+\implies&a_{k+1}\le H(X_{k+1}\mid X_1,\dots,X_k) \why{dropping $X_0$; Lemma~\ref{lem:chain}(b)}\\
+\implies&a_{k+1}\le H(X_k\mid X_0,\dots,X_{k-1})=a_k. \why{stationarity: shift by $1$}
+\end{align*}
+
+\stp2 The rate exists. $(a_k)$ is non-increasing and $\ge0$ $\implies a_k\to a_\infty:=\inf_ka_k$.
+\begin{align*}
+&\frac1nH(X_0,\dots,X_n)=\frac{H(X_0)}n+\frac1n\sum_{k=1}^na_k \why{chain rule}
+\end{align*}
+Ces\`aro: given $\varepsilon>0$, $\exists K$ with $|a_k-a_\infty|<\varepsilon\ \forall k>K$. Then
+\begin{align*}
+&\Bigl|\frac1n\sum_{k=1}^na_k-a_\infty\Bigr|\le\frac1n\sum_{k\le K}|a_k-a_\infty|+\varepsilon\\
+\implies&\limsup_n\Bigl|\frac1n\sum_{k=1}^na_k-a_\infty\Bigr|\le\varepsilon\quad\forall\varepsilon>0\\
+\implies&h=\lim_n\frac1nH(X_0,\dots,X_n)=a_\infty\le a_1. \why{$H(X_0)/n\to0$}
+\end{align*}
+
+\stp3 Compare with a Markov chain. Let $\pi_i=\Pr(X_0=i)$ and
+\[
+P_{ij}=\begin{cases}\Pr(X_1=j\mid X_0=i),&\pi_i>0,\\ Q_{ij},&\pi_i=0.\end{cases}
+\]
+\begin{align*}
+&P_{ij}>0,\ \pi_i>0\implies\Pr(X_0=i,X_1=j)>0\implies A_{ij}=1 \why{moves allowed a.s.}\\
+&P_{ij}>0,\ \pi_i=0\implies Q_{ij}>0\implies A_{ij}=1\\
+\implies&P\text{ is supported on }A;\\
+&\textstyle\sum_i\pi_iP_{ij}=\Pr(X_1=j)=\pi_j \why{stationarity}\\
+\implies&(P,\pi)\text{ is a stationary chain on }A;\\
+&a_1=H(X_1\mid X_0)=\textstyle\sum_{\pi_i>0}\pi_iH(P_{i\cdot})=h(P,\pi)\\
+\implies&h\le a_1=h(P,\pi)\le\log\lambda. \why{Step 2; Theorem~\ref{thm:main}(a)}
+\end{align*}
+
+\stp4 Equality. Assume $h=\log\lambda$.
+\begin{align*}
+&\log\lambda=a_\infty\le a_k\le a_1\le\log\lambda \why{Steps 1--3}\\
+\implies&a_k=\log\lambda\quad\forall k\ge1\\
+\implies&h(P,\pi)=\log\lambda\implies P=Q,\ \pi=\rho. \why{Theorem~\ref{thm:main}(c)}
+\end{align*}
+For $k\ge2$, put $Y=X_k$, $X=X_{k-1}$, $Z=(X_0,\dots,X_{k-2})$:
+\begin{align*}
+&a_k=H(Y\mid X,Z)\le H(Y\mid X)=H(X_1\mid X_0)=a_1 \why{Lemma~\ref{lem:chain}(b); stationarity}\\
+\implies&H(Y\mid X,Z)=H(Y\mid X) \why{$a_k=a_1$}\\
+\implies&\Pr(X_k=j\mid X_0=i_0,\dots,X_{k-1}=i_{k-1})=\Pr(X_k=j\mid X_{k-1}=i_{k-1})
+\why{equality case}\\
+\implies&\Pr(X_k=j\mid X_0=i_0,\dots,X_{k-1}=i_{k-1})=Q_{i_{k-1}j} \why{stationarity, $P=Q$}
+\end{align*}
+for every history of positive probability. Now induction on $n$:
+\[
+\Pr(X_0=i_0,\dots,X_n=i_n)=\rho_{i_0}Q_{i_0i_1}\cdots Q_{i_{n-1}i_n}.
+\]
+$n=0$: $\pi=\rho$. Step $n-1\to n$: if the history $(i_0,\dots,i_{n-1})$ has positive probability,
+multiply by the conditional probability above; if it has probability $0$, both sides are $0$ (the right
+side by the induction hypothesis). This is \eqref{eq:chain} for $(Q,\rho)$. \hp
+\end{proof}
+
+\begin{scope}
+\textbf{Strongest form of the main theorem:} even if I allow walks with memory (non-Markov), nothing beats
+$\log\lambda$, and only the Parry chain reaches it. The Markov result (Theorem~\ref{thm:main}) is the
+special case and is used inside this proof.
+\end{scope}
+
+\subsection{Proof of the closed-walk criterion (Theorem~\ref{thm:closed})}\label{proof:closed}
+
+Let $P_{ij}>0\iff A_{ij}=1$. For $\mu>0$ consider:
+\begin{enumerate}[label=\textup{(\Roman*)}]
+\item $P[w]=\mu^{-k}$ for every cycle $w$ of length $k$;
+\item $P[w]=\mu^{-k}$ for every closed walk $w$ of length $k\ge1$.
+\end{enumerate}
+
+\stp1 $P=Q\implies$ (II) with $\mu=\lambda$:
+\[
+P[w]=\frac{v_{i_k}}{\lambda^kv_{i_0}}=\lambda^{-k}. \why{Proposition~\ref{prop:routes}, $i_k=i_0$}
+\]
+
+\stp2 (I)$\implies$(II), by induction on the length $k$ of a closed walk $w=(i_0,\dots,i_k=i_0)$.
+\begin{itemize}
+\item If $i_0,\dots,i_{k-1}$ are distinct, $w$ is a cycle: done by (I).
+\item Otherwise pick $0\le a<b\le k-1$ with $i_a=i_b$ and $b-a$ smallest.
+\begin{align*}
+\implies&i_a,\dots,i_{b-1}\text{ distinct} \why{else a smaller $b-a$ exists}\\
+\implies&c=(i_a,\dots,i_b)\text{ is a cycle of length }\ell=b-a,\ 1\le\ell\le k-1\\
+\implies&w'=(i_0,\dots,i_a,i_{b+1},\dots,i_k)\text{ is closed, of length }k-\ell\ge1\\
+\implies&P[w]=P[c]\,P[w']=\mu^{-\ell}\mu^{-(k-\ell)}=\mu^{-k}. \why{(I); induction hypothesis}
+\end{align*}
+\end{itemize}
+
+\stp3 (II)$\implies P=Q$ and $\mu=\lambda$. For a walk $w=(i_0,\dots,i_n)$ let
+$s(w)=\sum_{k=1}^n\log(\mu P_{i_{k-1}i_k})$ (real, since $P>0$ on allowed moves). Then $s$ is additive
+when walks are joined, and (II) says $s(\text{closed walk})=0$.
+
+Fix a vertex $o$. For each $j$ choose a walk $w$ from $o$ to $j$ and set $g(j)=s(w)$.
+
+$g$ is well defined: let $w_1,w_2$ both go from $o$ to $j$, and let $r$ be a walk from $j$ to $o$
+(irreducibility).
+\begin{align*}
+&w_1r\text{ and }w_2r\text{ are closed}\\
+\implies&s(w_1)+s(r)=0=s(w_2)+s(r)\\
+\implies&s(w_1)=s(w_2).
+\end{align*}
+Now take $A_{ij}=1$:
+\begin{align*}
+&(\text{walk }o\to i)+(i\to j)\text{ is a walk }o\to j\\
+\implies&g(j)=g(i)+\log(\mu P_{ij})\\
+\implies&P_{ij}=\frac{e^{g(j)}}{\mu\,e^{g(i)}}=\frac{A_{ij}f_j}{\mu f_i},\qquad f_i:=e^{g(i)}>0
+\why{also true when $A_{ij}=0$}\\
+\implies&\sum_jA_{ij}f_j=\mu f_i\quad\forall i \why{rows of $P$ sum to $1$}\\
+\implies&Af=\mu f,\ f>0\\
+\implies&\mu=\lambda,\ f=tv \why{Theorem~\ref{thm:pf}(iii)}\\
+\implies&P=Q.
+\end{align*}
+
+Combining: $P=Q\Rightarrow$(II)$\Rightarrow$(I) (cycles are closed walks) and (I)$\Rightarrow$(II)$\Rightarrow
+P=Q$. \hp
+
+\begin{example}[Two directed graphs]\label{ex:directed}
+(1) \emph{Constant out-degree $d$.}
+\begin{align*}
+&A\one=d\one\implies\lambda=d,\ v\text{ constant}\implies Q_{ij}=\frac{A_{ij}}d=\text{simple walk}.
+\end{align*}
+E.g.\ moves $1\to2$, $1\to3$, $2\to1$, $2\to3$, $3\to1$, $3\to4$, $4\to1$, $4\to2$: irreducible (closed
+walk $1\to3\to4\to2\to1$), out-degrees all $2$, in-degrees $3,2,2,1$. The simple walk is optimal although
+the in-degrees differ.
+
+(2) \emph{Non-constant out-degree.} Moves $1\to4$, $2\to4$, $3\to1$, $3\to2$, $4\to3$; out-degrees
+$1,1,2,1$.
+\begin{itemize}
+\item From $1$ or $2$ the only move is to $4$; from $4$ only to $3$; from $3$ to $1$ or $2$.
+\item $\implies$ the only cycles are $1\to4\to3\to1$ and $2\to4\to3\to2$, both of length $3$, out-degree
+product $1\cdot1\cdot2=2$.
+\item $\implies$ Corollary~\ref{cor:directed} holds with $\mu=2^{1/3}$ $\implies$ simple walk optimal,
+$\lambda=2^{1/3}$.
+\end{itemize}
+Direct check with $v=(1,1,2^{2/3},2^{1/3})$:
+\begin{align*}
+&(Av)_1=v_4=2^{1/3}=2^{1/3}v_1,\qquad (Av)_2=v_4=2^{1/3}=2^{1/3}v_2,\\
+&(Av)_3=v_1+v_2=2=2^{1/3}\cdot2^{2/3}=2^{1/3}v_3,\qquad (Av)_4=v_3=2^{2/3}=2^{1/3}v_4.\ \checkmark
+\end{align*}
+\end{example}
+
+\subsection{The rest of the characterisation (Theorem~\ref{thm:char})}\label{proof:char}
+
+Here $A^\T=A$.
+
+\begin{lemma}\label{lem:bipartite}
+A connected undirected graph is bipartite $\iff$ it has no closed walk of odd length. If it is not
+bipartite, every vertex starts a closed walk of odd length.
+\end{lemma}
+\begin{proof}
+\stp{1 ($\Rightarrow$)} Each move changes side $\implies$ a closed walk has an even number of moves.
+
+\stp{2 ($\Leftarrow$)} Assume no odd closed walk. Fix $o$.
+\begin{align*}
+&\text{if walks }w_1,w_2:o\to j\text{ had lengths of different parity}\\
+\implies&w_1\text{ followed by }w_2\text{ reversed is a closed walk of odd length} \why{reverse is a walk: $A^\T=A$}
+\end{align*}
+Contradiction. So each $j$ has a well-defined parity. Let $X$ = even, $Y$ = odd.
+\begin{align*}
+&X\cap Y=\emptyset,\ X\cup Y=V \why{connected}\\
+&\{i,j\}\text{ an edge}\implies(o\to i)+(i\to j)\text{ is }o\to j\text{, one step longer}\\
+\implies&i,j\text{ have different parity}\implies\text{bipartite}.
+\end{align*}
+\stp3 Last claim. Let $c$ be an odd closed walk at $x$, $i$ any vertex, $w$ a walk $i\to x$ of length $\ell$.
+Then $w$, $c$, $w$ reversed is a closed walk at $i$ of length $2\ell+\text{odd}$, which is odd. \hp
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:char}, remaining implications]
+\stp{(c)$\Rightarrow$(b)} Let $w_i=\sqrt{d_i}>0$. For $j\in N(i)$:
+\begin{align*}
+&d_id_j=c\implies\sqrt{d_j}=\frac{\sqrt c}{\sqrt{d_i}} \why{for a loop $j=i$ this reads $d_i=\sqrt c$}\\
+\implies&(Aw)_i=\sum_{j\in N(i)}\sqrt{d_j}=d_i\cdot\frac{\sqrt c}{\sqrt{d_i}}=\sqrt c\,w_i \why{$|N(i)|=d_i$}\\
+\implies&Aw=\sqrt c\,w,\ w>0\\
+\implies&\lambda=\sqrt c,\ v=tw \why{Theorem~\ref{thm:pf}(iii)}\\
+\implies&Q_{ij}=\frac{\sqrt{d_j}}{\sqrt c\sqrt{d_i}}=\frac{\sqrt c/\sqrt{d_i}}{\sqrt c\sqrt{d_i}}=\frac1{d_i}=P_{ij}
+\quad\text{for }A_{ij}=1.
+\end{align*}
+
+\stp{(c)$\Rightarrow$(d)} Fix $o$, $\alpha=d_o$.
+
+\emph{Claim:} a walk of length $k$ from $o$ to $j$ $\implies d_j=\alpha$ ($k$ even), $d_j=c/\alpha$
+($k$ odd).
+\begin{align*}
+&k=0:\ j=o,\ d_o=\alpha.\\
+&k-1\to k:\ \text{second-to-last vertex }i\text{ satisfies the claim},\ d_j=c/d_i \why{(c)}\\
+\implies&d_j=c/\alpha\ (k\text{ odd}),\quad d_j=c/(c/\alpha)=\alpha\ (k\text{ even}).
+\end{align*}
+\begin{itemize}
+\item Not bipartite: $\exists$ an odd closed walk at $o$ (Lemma~\ref{lem:bipartite}) $\implies\alpha=c/\alpha$.
+Every vertex is reached from $o$ $\implies$ every degree is $\alpha$ $\implies$ regular.
+\item Bipartite, $o\in X$: walks to $X$ have even length, to $Y$ odd length $\implies d=\alpha$ on $X$,
+$d=c/\alpha$ on $Y$.
+\end{itemize}
+
+\stp{(d)$\Rightarrow$(c)} Regular of degree $d$: $d_id_j=d^2$ on every edge and loop. Bipartite with
+degrees $\alpha$ on $X$, $\beta$ on $Y$: every edge joins $X$ and $Y$ $\implies d_id_j=\alpha\beta$. \hp
+\end{proof}
+
+\begin{remark}
+A loop is a closed walk of length $1$, so a graph with a loop is not bipartite; then (d) reads ``regular''
+(loop counted once). The graph of Section~\ref{sec:puzzle} has degrees $2$ and $1$, so it fails (d), as
+found there.
+
+\emph{By-product.} The simple walk on an undirected graph has $\pi_i=d_i/\sum_kd_k$, since
+$\sum_i\frac{d_i}{\sum d}\cdot\frac{A_{ij}}{d_i}=\frac{\sum_iA_{ji}}{\sum d}=\frac{d_j}{\sum d}$. So
+Theorem~\ref{thm:main}(a) gives the purely graph-theoretic inequality
+\[
+\frac{\sum_id_i\log d_i}{\sum_id_i}\le\log\lambda,
+\]
+with equality exactly in case (d).
+\end{remark}
+
+%=====================================================================
+\section{Rings with one defect}\label{app:rings}
+
+\begin{lemma}\label{lem:theta}
+For $m\ge1$ let $F_m(\theta)=2\sinh\theta\tanh\frac{m\theta}2$ on $(0,\infty)$. Then $F_m(\theta)=1$ has
+exactly one solution $\theta_m$; $\theta_{m+1}<\theta_m$; and, with $\theta_*=\log\varphi$,
+\begin{equation}\label{eq:theta-bounds}
+\tfrac12<\sinh\theta_m\le\frac{1}{2\tanh(m\theta_*/2)} .
+\end{equation}
+\end{lemma}
+\begin{proof}
+\stp1 Existence and uniqueness.
+\begin{align*}
+&\sinh\theta,\ \tanh\tfrac{m\theta}2\text{ positive, continuous, strictly increasing on }(0,\infty)\\
+\implies&F_m\text{ continuous and strictly increasing}\\
+&F_m(\theta)\to0\ (\theta\to0),\qquad F_m(\theta)\to\infty\ (\theta\to\infty)\\
+\implies&\exists!\,\theta_m:\ F_m(\theta_m)=1. \why{intermediate value theorem + monotonicity}
+\end{align*}
+\stp2 Monotone in $m$.
+\begin{align*}
+&\tanh\tfrac{(m+1)\theta}2>\tanh\tfrac{m\theta}2\quad\forall\theta>0\\
+\implies&F_{m+1}(\theta_m)>F_m(\theta_m)=1=F_{m+1}(\theta_{m+1})\\
+\implies&\theta_m>\theta_{m+1}. \why{$F_{m+1}$ increasing}
+\end{align*}
+\stp3 Bounds.
+\begin{align*}
+&\tanh<1\implies2\sinh\theta_m=\frac1{\tanh(m\theta_m/2)}>1\implies\sinh\theta_m>\tfrac12\\
+&\sinh\theta_*=\tfrac12(\varphi-\varphi^{-1})=\tfrac12 \why{$\varphi-\varphi^{-1}=1$}\\
+\implies&\theta_m>\theta_* \why{sinh increasing}\\
+\implies&\tanh\tfrac{m\theta_m}2\ge\tanh\tfrac{m\theta_*}2\\
+\implies&\sinh\theta_m=\frac1{2\tanh(m\theta_m/2)}\le\frac1{2\tanh(m\theta_*/2)}.
+\end{align*}
+\hp
+\end{proof}
+
+\subsection{Proof of Corollary~\ref{cor:limits}}\label{proof:limits}
+
+\stp{(a)}
+\begin{align*}
+&\tanh\tfrac{m\theta_*}2\to1\implies\frac1{2\tanh(m\theta_*/2)}\to\tfrac12\\
+\implies&\sinh\theta_m\to\tfrac12 \why{squeeze, \eqref{eq:theta-bounds}}\\
+\implies&\theta_m\to\theta_*=\log\varphi \why{$\sinh$ continuous, strictly increasing}\\
+\implies&\lambda=2\cosh\theta_m=2\sqrt{1+\sinh^2\theta_m}\to2\sqrt{5/4}=\sqrt5.
+\end{align*}
+$\theta_m$ decreases (Lemma~\ref{lem:theta}) and $\cosh$ increases on $(0,\infty)$ $\implies\lambda$
+decreases.
+
+\stp{(b)} Degrees: $a,b$ have $3$; the other $2m-2$ vertices have $2$.
+\begin{align*}
+&\textstyle\sum_id_i=6+2(2m-2)=4m+2\\
+&\textstyle\sum_id_i\log d_i=6\log3+4(m-1)\log2=(4m+2)\log2+6\log\tfrac32\\
+\implies&h_{\rm simple}=\frac{\sum d_i\log d_i}{\sum d_i}=\log2+\frac{3\log(3/2)}{2m+1}
+\why{$\pi_i=d_i/\sum d$, row entropy $\log d_i$}\\
+\implies&\text{gap}=\log\lambda-h_{\rm simple}\to\log\sqrt5-\log2=\log\tfrac{\sqrt5}2;\qquad
+\pi(\{a,b\})=\tfrac6{4m+2}=\tfrac3{2m+1}.
+\end{align*}
+
+\stp{(c)} Write $\theta=\theta_m$, $C=\cosh\frac{m\theta}2$ ($=v$ at $a$ and $b$). $\rho\propto v^2$
+(Proposition~\ref{prop:rho}).
+
+\emph{The normaliser.} The two arcs each carry $k=0,\dots,m$ and share $a,b$:
+\begin{align*}
+&Z:=\sum_xv_x^2=2\sum_{k=0}^m\cosh^2\bigl(\theta(k-\tfrac m2)\bigr)-2C^2 \why{$a,b$ counted twice}\\
+\implies&Z=2\sum_{k=0}^m\tfrac12\bigl(1+\cosh(\theta(2k-m))\bigr)-2C^2 \why{$\cosh^2y=\frac12(1+\cosh2y)$}\\
+\implies&Z=(m+1)+\sum_{k=0}^m\cosh(\theta(2k-m))-2C^2.
+\end{align*}
+The geometric sum:
+\begin{align*}
+&\sum_{k=0}^me^{\theta(2k-m)}=e^{-m\theta}\frac{e^{2(m+1)\theta}-1}{e^{2\theta}-1}=\frac{\sinh((m+1)\theta)}{\sinh\theta}.
+\end{align*}
+Replacing $k$ by $m-k$ turns $e^{\theta(2k-m)}$ into $e^{-\theta(2k-m)}$, so the sum with $e^{-}$ has the same
+value, and the sum of cosh is their average:
+\[
+\implies Z=(m+1)+\frac{\sinh((m+1)\theta)}{\sinh\theta}-2C^2.
+\]
+\emph{Scale by $e^{m\theta}$.} Since $\theta>\theta_*$, $m\theta\to\infty$.
+\begin{align*}
+&\frac{m+1}{e^{m\theta}}\le(m+1)e^{-m\theta_*}\to0\\
+&\frac{2C^2}{e^{m\theta}}=\frac{1+\cosh m\theta}{e^{m\theta}}=e^{-m\theta}+\tfrac12+\tfrac12e^{-2m\theta}\to\tfrac12\\
+&\frac{\sinh((m+1)\theta)}{e^{m\theta}\sinh\theta}=\frac{e^\theta-e^{-(2m+1)\theta}}{2\sinh\theta}\to\frac{e^{\theta_*}}{2\sinh\theta_*}=\frac{\varphi}{1}=\varphi\\
+\implies&\frac{Z}{e^{m\theta}}\to0+\varphi-\tfrac12=\frac{\sqrt5}2\\
+\implies&\rho(\{a,b\})=\frac{2C^2}{Z}=\frac{2C^2/e^{m\theta}}{Z/e^{m\theta}}\to\frac{1/2}{\sqrt5/2}=\frac1{\sqrt5}.
+\end{align*}
+\emph{Distance $k\ge1$.} For $m>2k$ exactly four vertices are at distance $k$ from $\{a,b\}$
+(coordinates $k$ and $m-k$ on each arc), each with $v=g(k)$.
+\begin{align*}
+&\frac{g(k)}C=\frac{\cosh k\theta\cosh\frac{m\theta}2-\sinh k\theta\sinh\frac{m\theta}2}{\cosh\frac{m\theta}2}
+\why{$g(k)=\cosh(\frac{m\theta}2-k\theta)$}\\
+\implies&\frac{g(k)}C=\cosh k\theta-\tanh\tfrac{m\theta}2\sinh k\theta\to\cosh k\theta_*-\sinh k\theta_*=e^{-k\theta_*}=\varphi^{-k}\\
+\implies&\frac{g(k)^2}{Z}=\Bigl(\frac{g(k)}C\Bigr)^2\frac{C^2}Z\to\varphi^{-2k}\cdot\frac1{2\sqrt5}.
+\why{$C^2/Z\to\frac1{2\sqrt5}$}
+\end{align*}
+\emph{Within distance $r$} ($r$ fixed, finite sum of limits):
+\begin{align*}
+&\rho(\text{dist}\le r)\to\frac1{\sqrt5}+\sum_{k=1}^r4\cdot\frac{\varphi^{-2k}}{2\sqrt5}=\frac1{\sqrt5}\Bigl(1+2\sum_{k=1}^r\varphi^{-2k}\Bigr)\\
+&\sum_{k=1}^r\varphi^{-2k}=\frac{\varphi^{-2}(1-\varphi^{-2r})}{1-\varphi^{-2}}=\frac{1-\varphi^{-2r}}{\varphi^2-1}=\frac{1-\varphi^{-2r}}{\varphi}
+\why{$\varphi^2-1=\varphi$}\\
+\implies&\rho(\text{dist}\le r)\to\frac1{\sqrt5}\Bigl(1+\frac2\varphi\Bigr)-\frac{2}{\varphi\sqrt5}\varphi^{-2r}\\
+\implies&\rho(\text{dist}\le r)\to1-\frac{2}{\varphi\sqrt5}\varphi^{-2r}. \why{$1+\frac2\varphi=2\varphi-1=\sqrt5$}
+\end{align*}
+\hp
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$2m$ & $\lambda$ & $h$ (simple) & gap & $\rho(\{a,b\})$ & $\pi(\{a,b\})$\\
+\midrule
+4 & 2.561553 & 0.936426 & 0.004187 & 0.6213 & 0.6000\\
+6 & 2.414214 & 0.866918 & 0.014456 & 0.5000 & 0.4286\\
+10 & 2.302776 & 0.803729 & 0.030387 & 0.4258 & 0.2727\\
+20 & 2.242954 & 0.751071 & 0.056723 & 0.4300 & 0.1429\\
+40 & 2.236127 & 0.722815 & 0.081930 & 0.4468 & 0.0732\\
+100 & 2.236068 & 0.705191 & 0.099528 & 0.4472 & 0.0297\\
+400 & 2.236068 & 0.696181 & 0.108538 & 0.4472 & 0.0075\\
+2000 & 2.236068 & 0.693755 & 0.110964 & 0.4472 & 0.0015\\
+\midrule
+limit & $\sqrt5=2.236068$ & $\log2=0.693147$ & $0.111572$ & $1/\sqrt5=0.4472$ & $0$\\
+\bottomrule
+\end{tabular}
+\caption{Ring with an antipodal chord. $\lambda$ from \eqref{eq:theta} and from direct diagonalisation
+agree to all digits shown (computed).}\label{tab:chord}
+\end{table}
+
+\begin{theorem}[Ring with a pendant vertex]\label{thm:pendant}
+Let $n\ge3$: cycle $0,1,\dots,n-1$ plus a vertex $\ell$ joined to $0$. Let $\theta>0$ solve
+$2\sinh(2\theta)\tanh\frac{n\theta}2=1$. Then $\lambda=2\cosh\theta$, with Perron eigenvector
+$v_x=\cosh(\theta(x-\frac n2))$ ($0\le x\le n-1$), $v_\ell=v_0/\lambda$. As $n\to\infty$:
+$\lambda\to\varphi^{3/2}=\sqrt{2+\sqrt5}\approx2.0582$, and the gap tends to $\frac32\log\varphi-\log2\approx0.02867$.
+\end{theorem}
+\begin{proof}
+\stp1 $\theta$ exists and is unique: $G_n(\theta)=2\sinh2\theta\tanh\frac{n\theta}2$ is strictly increasing
+from $0$ to $\infty$ (as in Lemma~\ref{lem:theta}).
+
+\stp2 Eigenvector equations. $g(x)=\cosh(\theta(x-\frac n2))$, $g(n)=g(0)$, $\lambda'=2\cosh\theta$.
+\begin{itemize}
+\item $1\le x\le n-1$: neighbours $x\pm1$ (with $n\equiv0$); $g(x-1)+g(x+1)=\lambda'g(x)$ as in
+Theorem~\ref{thm:chord}.
+\item $\ell$: only neighbour $0$; $v_0=\lambda'v_\ell$ by definition.
+\item $0$: neighbours $1$, $n-1$, $\ell$, with $g(1)=g(n-1)=\cosh(\frac{n\theta}2-\theta)$.
+\end{itemize}
+\begin{align*}
+&2g(1)+v_\ell=2\cosh\tfrac{n\theta}2\cosh\theta-2\sinh\tfrac{n\theta}2\sinh\theta+\frac{\cosh\frac{n\theta}2}{2\cosh\theta}\\
+\implies&2g(1)+v_\ell=\lambda'g(0)+\frac{\cosh\frac{n\theta}2}{2\cosh\theta}\Bigl(1-4\sinh\theta\cosh\theta\tanh\tfrac{n\theta}2\Bigr)\\
+\implies&2g(1)+v_\ell=\lambda'g(0)+\frac{\cosh\frac{n\theta}2}{2\cosh\theta}\Bigl(1-2\sinh2\theta\tanh\tfrac{n\theta}2\Bigr)
+\why{$2\sinh\theta\cosh\theta=\sinh2\theta$}\\
+\implies&2g(1)+v_\ell=\lambda'g(0).
+\end{align*}
+$v>0\implies\lambda=\lambda'$ (Theorem~\ref{thm:pf-main}).
+
+\stp3 Limit.
+\begin{align*}
+&\sinh2\theta>\tfrac12\implies2\theta>\theta_*\implies n\theta\to\infty\implies\tanh\tfrac{n\theta}2\to1\\
+\implies&\sinh2\theta\to\tfrac12\implies\cosh2\theta\to\tfrac{\sqrt5}2\\
+\implies&\lambda^2=4\cosh^2\theta=2+2\cosh2\theta\to2+\sqrt5\\
+&2+\sqrt5=2\varphi+1=\varphi^2+\varphi=\varphi^3\implies\lambda\to\varphi^{3/2}.
+\end{align*}
+Degrees $3$ (once), $1$ (once), $2$ ($n-1$ times):
+\[
+h_{\rm simple}=\frac{3\log3+2(n-1)\log2}{2n+2}\to\log2
+\implies\text{gap}\to\tfrac32\log\varphi-\log2.
+\]
+\hp
+\end{proof}
+
+The limit equals the row divergence of Section~\ref{sec:resolved}. Here the gap is not monotone in $n$:
+$0.0162,\ 0.0123,\ 0.0127,\ 0.0170,\ 0.0235$ for $n=3,5,10,20,50$ (computed).
+
+%=====================================================================
+\section{Strings with no $k$ consecutive ones}\label{app:runs}
+
+Fix $k\ge2$. States $0,\dots,k-1$ (current run of $1$s). Moves: $j\to0\ \forall j$ (write $0$) and
+$j\to j+1$ for $j\le k-2$ (write $1$). Irreducible: every state reaches $0$, and $0$ reaches every state.
+$k=2$ is Section~\ref{sec:puzzle}.
+
+\begin{proposition}\label{prop:runs}
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\lambda_k$ is the unique positive root of $\sum_{i=1}^kx^{-i}=1$, i.e.\ of $x^k(2-x)=1$, $x\ne1$;
+$v_j=\sum_{i=1}^{k-j}\lambda^{-i}$; and $\varphi\le\lambda_k<2$.
+\item The fair coin has $\pi_j=\dfrac{2^{k-1-j}}{2^k-1}$ and entropy rate $\bigl(1-\frac1{2^k-1}\bigr)\log2$.
+\item With $\varepsilon_k=2-\lambda_k$: $2^k\varepsilon_k\to1$ and
+$2^k(\log\lambda_k-h_{\rm fair})\to\log2-\frac12\approx0.1931$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+\stp{(a)} $s(x)=\sum_{i=1}^kx^{-i}$ is continuous, strictly decreasing on $(0,\infty)$, from $\infty$ to $0$
+$\implies\exists!\,x>0$ with $s(x)=1$.
+\begin{align*}
+&s(\varphi)\ge\varphi^{-1}+\varphi^{-2}=1\implies x\ge\varphi;\qquad s(2)=1-2^{-k}<1\implies x<2.
+\end{align*}
+Let $v_j=\sum_{i=1}^{k-j}x^{-i}>0$; so $v_0=s(x)=1$, $v_{k-1}=x^{-1}$.
+\begin{align*}
+&j\le k-2:\ (Av)_j=v_0+v_{j+1}=1+\sum_{i=1}^{k-j-1}x^{-i}=\sum_{i=1}^{k-j}x^{-(i-1)}=x\,v_j\\
+&j=k-1:\ (Av)_{k-1}=v_0=1=x\cdot x^{-1}=x\,v_{k-1}\\
+\implies&Av=xv,\ v>0\implies\lambda_k=x. \why{Theorem~\ref{thm:pf-main}}
+\end{align*}
+For $x\ne1$: $s(x)=\frac{1-x^{-k}}{x-1}$, so $s(x)=1\iff1-x^{-k}=x-1\iff x^k(2-x)=1$; and $s(1)=k\ne1$.
+
+\stp{(b)} States $j\le k-2$ have two moves (prob.\ $\frac12$ each); state $k-1$ has one.
+\begin{align*}
+&\pi_{j+1}=\tfrac12\pi_j\ (0\le j\le k-2) \why{only $j$ enters $j+1$}\\
+\implies&\pi_j=2^{-j}\pi_0,\qquad\textstyle\sum_{j=0}^{k-1}2^{-j}=\frac{2^k-1}{2^{k-1}}\\
+\implies&\pi_j=\frac{2^{k-1-j}}{2^k-1},\qquad\pi_{k-1}=\frac1{2^k-1}.
+\end{align*}
+The equation at $0$ holds automatically: the stationarity equations add up to $\sum_j\pi_j=\sum_j\pi_j$.
+Rows $j\le k-2$ have entropy $\log2$, row $k-1$ has $0$ $\implies h=(1-\pi_{k-1})\log2$.
+
+\stp{(c)}
+\begin{align*}
+&\lambda_k^k(2-\lambda_k)=1\implies\varepsilon_k=\lambda_k^{-k}\le\varphi^{-k}\implies k\varepsilon_k\to0\\
+&2^k\varepsilon_k=\Bigl(\frac2{\lambda_k}\Bigr)^k=\Bigl(1-\frac{\varepsilon_k}2\Bigr)^{-k}\\
+&0\le-\log(1-t)\le2t\ \text{ for }0\le t\le\tfrac12 \why{$f=2t+\log(1-t)$: $f(0)=0$, $f'=2-\frac1{1-t}\ge0$}\\
+\implies&0\le\log(2^k\varepsilon_k)=-k\log\bigl(1-\tfrac{\varepsilon_k}2\bigr)\le k\varepsilon_k\to0\\
+\implies&2^k\varepsilon_k\to1.
+\end{align*}
+Then
+\begin{align*}
+&\log\lambda_k-h_{\rm fair}=\log(2-\varepsilon_k)-\log2+\frac{\log2}{2^k-1}=\log\bigl(1-\tfrac{\varepsilon_k}2\bigr)+\frac{\log2}{2^k-1}\\
+\implies&2^k(\log\lambda_k-h_{\rm fair})=2^k\varepsilon_k\cdot\frac{\log(1-\varepsilon_k/2)}{\varepsilon_k}+\frac{2^k\log2}{2^k-1}\\
+\implies&2^k(\log\lambda_k-h_{\rm fair})\to1\cdot\bigl(-\tfrac12\bigr)+\log2. \why{$\frac{\log(1-t)}t\to-1$}
+\end{align*}
+\hp
+\end{proof}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$k$ & $\lambda_k$ & $\log\lambda_k$ & $h$ (fair coin) & gap & gap${}\times2^k$\\
+\midrule
+2 & 1.618034 & 0.481212 & 0.462098 & 0.019114 & 0.0765\\
+3 & 1.839287 & 0.609378 & 0.594126 & 0.015252 & 0.1220\\
+4 & 1.927562 & 0.656256 & 0.646937 & 0.009319 & 0.1491\\
+5 & 1.965948 & 0.675975 & 0.670788 & 0.005187 & 0.1660\\
+6 & 1.983583 & 0.684905 & 0.682145 & 0.002760 & 0.1766\\
+8 & 1.996031 & 0.691161 & 0.690429 & 0.000732 & 0.1874\\
+10 & 1.999019 & 0.692656 & 0.692470 & 0.000187 & 0.1912\\
+12 & 1.999756 & 0.693025 & 0.692978 & 0.000047 & 0.1926\\
+\midrule
+limit & 2 & $\log 2$ & $\log 2$ & 0 & $\log2-\tfrac12=0.1931$\\
+\bottomrule
+\end{tabular}
+\caption{No $k$ consecutive $1$s (computed from Proposition~\ref{prop:runs}).}\label{tab:runs}
+\end{table}
+
+%=====================================================================
+\section{How large and how small the loss can be}\label{app:extreme}
+
+\begin{proposition}[The loss is unbounded]\label{prop:lollipop}
+For $m\ge3$, $L\ge1$, let $G_{m,L}$ be $K_m$ with a path of $L$ new vertices attached to one vertex of
+$K_m$. Then $\lambda\ge m-1$ and $h_{\rm simple}\le\log2+\frac{m^2\log m}{2L}$. For $L=m^3$, the gap is
+$\ge\log\frac{m-1}2-\frac{\log m}{2m}\to\infty$, and $h_{\rm simple}/\log\lambda\to0$.
+\end{proposition}
+\begin{proof}
+\stp1 $\lambda\ge m-1$. $K_m$ has $m(m-1)^n$ walks of length $n$, all of them walks of $G_{m,L}$.
+\begin{align*}
+&m(m-1)^n\le W_n\le\frac S\vmin\lambda^n\quad\forall n \why{Lemma~\ref{lem:bounds}}\\
+\implies&m\Bigl(\frac{m-1}\lambda\Bigr)^n\le\frac S\vmin\quad\forall n\\
+\implies&\lambda\ge m-1. \why{else the left side $\to\infty$}
+\end{align*}
+\stp2 Degrees: $m-1$ ($m-1$ vertices), $m$ (the attaching vertex), $2$ ($L-1$ tail vertices), $1$ (the
+end).
+\begin{align*}
+&\textstyle\sum d_i=(m-1)^2+m+2(L-1)+1=m^2-m+2L\ge2L\\
+&\textstyle\sum d_i\log d_i\le\bigl((m-1)^2+m\bigr)\log m+2L\log2 \why{$\log(m-1)<\log m$}\\
+\implies&h_{\rm simple}\le\frac{((m-1)^2+m)\log m+2L\log2}{2L} \why{smaller denominator}\\
+\implies&h_{\rm simple}\le\log2+\frac{m^2\log m}{2L}. \why{$(m-1)^2+m\le m^2$}
+\end{align*}
+\stp3 $L=m^3$:
+\begin{align*}
+&h_{\rm simple}\le\log2+\frac{\log m}{2m}\\
+\implies&\text{gap}\ge\log(m-1)-\log2-\frac{\log m}{2m}\to\infty,\qquad\frac{h_{\rm simple}}{\log\lambda}\le\frac{\log2+\frac{\log m}{2m}}{\log(m-1)}\to0.
+\end{align*}
+\hp
+\end{proof}
+
+\begin{proposition}[Paths]\label{prop:paths}
+For the path $1,\dots,n$ ($n\ge2$): $\lambda=2\cos\frac\pi{n+1}$, $v_k=\sin\frac{k\pi}{n+1}$. For $n\ge3$
+\[
+\gamma(n)=\log\Bigl(2\cos\frac{\pi}{n+1}\Bigr)-\frac{n-2}{n-1}\log2 ,
+\]
+$\gamma(3)=0$, $\gamma(n)>0$ for $n\ge4$, $\gamma(n)<\frac{\log2}{n-1}$, and $\max_n\gamma(n)=\gamma(8)\approx0.036819$.
+\end{proposition}
+\begin{proof}
+\stp1 Eigenvector. $\alpha=\frac\pi{n+1}$, $v_k=\sin k\alpha$; $v_k>0$ for $1\le k\le n$, and
+$\sin0=\sin(n+1)\alpha=0$.
+\begin{align*}
+&(Av)_k=\sin((k-1)\alpha)+\sin((k+1)\alpha)\quad(1\le k\le n) \why{end terms are $0$}\\
+\implies&(Av)_k=2\cos\alpha\sin k\alpha \why{sum-to-product}\\
+\implies&\lambda=2\cos\alpha. \why{$v>0$, Theorem~\ref{thm:pf-main}}
+\end{align*}
+\stp2 Gap. Degrees $1,2,\dots,2,1$ $\implies h_{\rm simple}=\frac{2(n-2)\log2}{2(n-1)}$.
+\stp3 Sign. $n=3$ is a star $\implies\gamma=0$; $n\ge4$: one side of the bipartition has degrees $1$ and $2$
+$\implies\gamma>0$ (Theorem~\ref{thm:char}).
+\stp4 Bound and maximum.
+\begin{align*}
+&\lambda<2\implies\gamma(n)<\log2-\frac{n-2}{n-1}\log2=\frac{\log2}{n-1}\\
+\implies&n\ge20:\ \gamma(n)<\frac{\log2}{19}<0.036482<\gamma(8).
+\end{align*}
+For $3\le n\le19$ the closed formula is tabulated in Table~\ref{tab:extreme}; the largest is $\gamma(8)$. \hp
+\end{proof}
+
+\begin{example}[Path with four vertices]\label{ex:p4}
+$\lambda=2\cos\frac\pi5=\varphi$, $v\propto(1,\varphi,\varphi,1)$:
+\[
+Q_{12}=Q_{43}=1,\qquad Q_{21}=Q_{34}=\frac{1}{\varphi\cdot\varphi}=\frac1{\varphi^2}\approx0.382,\qquad
+Q_{23}=Q_{32}=\frac{\varphi}{\varphi\cdot\varphi}=\frac1\varphi\approx0.618,
+\]
+as in Figure~\ref{fig:two-walks}. The rates are $\frac23\log2$ and $\log\varphi$, the same as in
+Section~\ref{sec:puzzle}: merging the two inner vertices, and the two end vertices, gives the graph of
+Figure~\ref{fig:golden}.
+\end{example}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rc@{\quad}rc@{\quad}rc@{\qquad}rrcc@{}}
+\toprule
+\multicolumn{6}{c}{Paths: $\gamma(n)$} & \multicolumn{4}{c}{Clique $K_m$ with tail of $L$ vertices}\\
+\cmidrule(r){1-6}\cmidrule(l){7-10}
+$n$ & $\gamma$ & $n$ & $\gamma$ & $n$ & $\gamma$ & $m$ & $L$ & $\lambda$ & gap\\
+\midrule
+3 & 0.00000 & 9 & 0.03646 & 15 & 0.03011 & 4 & 3 & 3.09787 & 0.1193\\
+4 & 0.01911 & 10 & 0.03567 & 16 & 0.02904 & 8 & 20 & 7.01848 & 0.5077\\
+5 & 0.02945 & 11 & 0.03465 & 17 & 0.02801 & 5 & 125 & 4.05505 & 0.6513\\
+6 & 0.03434 & 12 & 0.03352 & 18 & 0.02704 & 8 & 512 & 7.01848 & 1.1889\\
+7 & 0.03635 & 13 & 0.03237 & 19 & 0.02612 & 12 & 1728 & 11.00769 & 1.6422\\
+8 & \textbf{0.03682} & 14 & 0.03122 & & & 20 & 8000 & 19.00265 & 2.1990\\
+\bottomrule
+\end{tabular}
+\caption{Left: gap of the simple walk on paths. Right: clique-with-tail graphs (computed).}
+\label{tab:extreme}
+\end{table}
+
+\begin{remark}[A search over small graphs; computed only]\label{rem:search}
+Among all $995$ connected graphs with $2$ to $7$ vertices, exactly $24$ have gap $0$, and for all $995$ the
+three conditions ``gap $=0$'', ``$d_id_j$ constant on edges'' and ``$v$ constant on every $N(i)$'' agree, as
+Theorem~\ref{thm:char} and Corollary~\ref{cor:const} predict. The largest gap per size comes from a clique
+with a tail: triangle + 2 ($N=5$, $0.0495$), $K_4$ + 2 ($N=6$, $0.0791$), $K_4$ + 3 ($N=7$, $0.1193$). This
+is an observation over a small range; I make no conjecture.
+\end{remark}
+
+%=====================================================================
+\section{Computational checks}\label{app:computation}
+
+I produced every number and figure here with my script \texttt{merw\_verify\_extended.py} (NumPy,
+NetworkX, mpmath, Matplotlib). Computation supports the statements; it proves none of them.
+
+\begin{enumerate}[label=\textup{T\arabic*.},leftmargin=2.6em]
+\item Table~\ref{tab:golden} and the hand computation of Section~\ref{sec:resolved}.
+\item Theorem~\ref{thm:amgm} on $2000$ random irreducible directed graphs ($2$--$8$ vertices): largest
+discrepancy $4\times10^{-15}$.
+\item Example~\ref{ex:directed}; $P[w]\lambda^k=1$ for all closed walks of length $\le6$ under $Q$
+(discrepancy $4\times10^{-16}$); ``gap $=0$'' $\iff$ cycle criterion on $3000$ random digraphs ($382$ with
+gap $0$; no disagreement).
+\item Theorem~\ref{thm:chord}, Corollary~\ref{cor:limits}: $\lambda$, eigenvector, monotonicity, bounds
+\eqref{eq:theta-bounds}, $\rho(\{a,b\})$, mass within $r\le5$ (six decimals for $2m=800$).
+\item Theorem~\ref{thm:pendant} for $n=3$ to $1000$.
+\item Proposition~\ref{prop:runs}, Table~\ref{tab:runs}.
+\item Proposition~\ref{prop:lollipop}: both bounds on every graph of Table~\ref{tab:extreme}.
+\item Proposition~\ref{prop:paths}, with $40$-digit arithmetic.
+\item Remark~\ref{rem:star}: $W_n/\lambda^n$ alternates $5,4,5,4,\dots$ on the star with $4$ leaves.
+\item Theorem~\ref{thm:all-processes}: among second-order chains on the graph of Section~\ref{sec:puzzle},
+the best rate on a grid is $0.481206<\log\varphi$.
+\item Remark~\ref{rem:search}.
+\item The lattice experiment below.
+\item Theorem~\ref{thm:gap} on $2000$ random digraphs with random $P$ (some allowed moves given
+probability $0$): largest discrepancy below $10^{-14}$.
+\end{enumerate}
+
+\paragraph{A diluted lattice (computed; cited phenomenon).}
+Following~\cite{burda09}, I took the $40\times40$ periodic square lattice and removed each edge with
+probability $0.1$ (one sample; connected, $1600$ vertices, $\lambda=3.8381$ against $4$).
+
+The mechanism is as in Section~\ref{sec:chord}. With $(\Delta\psi)_i=\sum_{j\in N(i)}(\psi_j-\psi_i)$:
+\begin{align*}
+&A\psi=\lambda\psi\\
+\Longleftrightarrow\;&(\Delta\psi)_i+d_i\psi_i=\lambda\psi_i\\
+\Longleftrightarrow\;&-(\Delta\psi)_i+(4-d_i)\psi_i=(4-\lambda)\psi_i ,
+\end{align*}
+a discrete Schr\"odinger equation with potential $4-d_i\ge0$ at damaged vertices; $\rho=\psi^2$ is its
+ground-state density. That it concentrates in the largest undamaged region is the claim of~\cite{burda09};
+I do not prove it, and one sample says nothing about scaling.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & largest probability & participation $1/\sum_i p_i^2$ & smallest set with $90\%$ of mass\\
+\midrule
+Simple walk & $0.0007$ & $1556$ & $1378$ vertices\\
+Parry walk & $0.0237$ & $92$ & $132$ vertices\\
+\bottomrule
+\end{tabular}
+\caption{Stationary distributions on one diluted $40\times40$ lattice (computed).}\label{tab:lattice}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_lattice.png}
+\caption{The distributions of Table~\ref{tab:lattice}; brighter means more probable.}\label{fig:lattice}
+\end{figure}
+
+\FloatBarrier
+\section*{Acknowledgements and use of AI}
+\addcontentsline{toc}{section}{Acknowledgements}
+AI assistance was used in a limited capacity for initial-stage exploration and topic-selection suggestions, assessing the novelty of the proposed approach, computational rechecks, proof verification and counterexample exploration, converting handwritten rough work into LaTeX, and refining the wording, mathematical terminology, structure, formatting, abstract and conclusion of the final report. The mathematical reasoning, development of proofs and substantive content were primarily my own.
+
+\begin{thebibliography}{9}\small
+\bibitem{burda09} Z.~Burda, J.~Duda, J.~M.~Luck, B.~Waclaw, \emph{Localization of the maximal entropy
+random walk}, Phys.\ Rev.\ Lett.\ \textbf{102} (2009), 160602; arXiv:0810.4113.
+\bibitem{burda10} Z.~Burda, J.~Duda, J.~M.~Luck, B.~Waclaw, \emph{The various facets of random walk
+entropy}, Acta Phys.\ Polon.\ B \textbf{41} (2010), 949--987; arXiv:1004.3667.
+\bibitem{cover} T.~M.~Cover, J.~A.~Thomas, \emph{Elements of Information Theory}, 2nd ed., Wiley, 2006,
+Chapters 2 and 4.
+\bibitem{horn} R.~A.~Horn, C.~R.~Johnson, \emph{Matrix Analysis}, 2nd ed., Cambridge University Press,
+2013, Chapter 8.
+\bibitem{lind} D.~Lind, B.~Marcus, \emph{An Introduction to Symbolic Dynamics and Coding}, Cambridge
+University Press, 1995, Chapters 2, 4 and 13.
+\bibitem{parry} W.~Parry, \emph{Intrinsic Markov chains}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{112}
+(1964), 55--66.
+\bibitem{seneta} E.~Seneta, \emph{Non-negative Matrices and Markov Chains}, 2nd ed., Springer, 1981,
+Chapter 1.
+\bibitem{shannon} C.~E.~Shannon, \emph{A mathematical theory of communication}, Bell System Tech.\ J.\
+\textbf{27} (1948), 379--423 and 623--656.
+\end{thebibliography}
+
+\noindent\small\emph{Where I used the sources.} Entropy and entropy rate:~\cite{cover}.
+Perron--Frobenius:~\cite{horn,seneta} (my proof follows Wielandt's argument). The strings of
+Section~\ref{sec:puzzle} are the ``golden mean shift'' of~\cite{lind}. The simple and Parry walks coincide
+on regular and biregular graphs:~\cite{burda10}; the degree inequality of Appendix~\ref{proof:char}
+appears in~\cite{burda09}.
+
+\end{document}

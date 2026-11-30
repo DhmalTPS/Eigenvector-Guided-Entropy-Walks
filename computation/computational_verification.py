@@ -2,10 +2,16 @@
 Which Random Walk Is the Most Random?  --  extended numerical checks.
 Every number, table and figure quoted in the manuscript is reproduced here.
 Numerical agreement is evidence, not proof.  Natural logarithms throughout.
-Run: python3 merw_verify_extended.py     (needs numpy, networkx, mpmath, matplotlib)
+Run from the repository root:
+    pip install -r requirements.txt
+    python computation/computational_verification.py > computation/verify_output.txt
+Figures are written to paper/figures/.
 """
 import math, itertools
 import numpy as np, networkx as nx, mpmath as mp
+from pathlib import Path
+FIG_DIR = Path(__file__).resolve().parent.parent / "paper" / "figures"
+FIG_DIR.mkdir(parents=True, exist_ok=True)
 mp.mp.dps = 40
 rng = np.random.default_rng(1)
 phi = (1 + 5 ** 0.5) / 2
@@ -208,13 +214,13 @@ nx.draw_networkx_edges(G, pos, ax=ax, width=1.0)
 nodes = nx.draw_networkx_nodes(G, pos, ax=ax, node_color=share, cmap="Blues", node_size=330, edgecolors="k", linewidths=.8, vmin=0)
 for i, (x, y) in pos.items(): ax.text(x, y + (.3 if y > 0 else -.42), "%.4f" % share[i], ha="center", fontsize=7.5)
 cb = fig.colorbar(nodes, ax=ax, fraction=.035, pad=.02); cb.set_label(r"$\pi_i\log(\mathrm{AM}_i/\mathrm{GM}_i)$", fontsize=8)
-ax.set_ylim(-.6, 1.5); ax.axis("off"); fig.tight_layout(); fig.savefig("fig_loss.pdf")
+ax.set_ylim(-.6, 1.5); ax.axis("off"); fig.tight_layout(); fig.savefig(FIG_DIR / "fig_loss.pdf")
 # Figure 4: ring of 40 with chord
 m = 20; A = adj(chord_graph(m)); w, V = np.linalg.eigh(A); pm = V[:, -1] ** 2; d = A.sum(1); ps = d / d.sum()
 fig, ax = plt.subplots(figsize=(4.8, 2.1)); k = np.arange(2 * m)
 ax.bar(k - .2, ps, .4, label="simple walk", color="0.6"); ax.bar(k + .2, pm, .4, label="Parry walk", color="#1f4e9c")
 ax.set_xlabel("vertex (chord joins 0 and 20)"); ax.set_ylabel("stationary probability"); ax.legend(frameon=False, fontsize=8)
-ax.set_xlim(-1, 40); fig.tight_layout(); fig.savefig("fig_ring.pdf")
+ax.set_xlim(-1, 40); fig.tight_layout(); fig.savefig(FIG_DIR / "fig_ring.pdf")
 print("== F4. ring 40: Parry mass on chord ends %.4f ; simple %.4f ; lam %.5f" % (pm[0] + pm[m], ps[0] + ps[m], w[-1]))
 # Figure 5: diluted lattice (the sample of T12)
 r2 = np.random.default_rng(0); L = 40; q = 0.1; G = nx.grid_2d_graph(L, L, periodic=True)
@@ -225,4 +231,4 @@ for a_, p_, t_ in ((ax[0], ps, "Simple walk"), (ax[1], pm, "Parry walk")):
     img = np.zeros((L, L))
     for (x, y), val in zip(nodes, p_): img[x, y] = val
     a_.imshow(img, cmap="viridis"); a_.set_title(t_, fontsize=9); a_.axis("off")
-fig.tight_layout(); fig.savefig("fig_lattice.png", dpi=220)
+fig.tight_layout(); fig.savefig(FIG_DIR / "fig_lattice.png", dpi=220)

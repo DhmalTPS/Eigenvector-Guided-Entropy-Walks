@@ -6,6 +6,7 @@
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,array}
 \usepackage{graphicx}
+\graphicspath{{figures/}}
 \usepackage{placeins}
 \usepackage{enumitem}
 \usepackage{microtype}
@@ -1810,8 +1811,9 @@ is an observation over a small range; I make no conjecture.
 %=====================================================================
 \section{Computational checks}\label{app:computation}
 
-I produced every number and figure here with my script \texttt{merw\_verify\_extended.py} (NumPy,
-NetworkX, mpmath, Matplotlib). Computation supports the statements; it proves none of them.
+I produced every number and figure here with my script \texttt{computation/computational\_verification.py}
+(NumPy, NetworkX, mpmath, Matplotlib), available with the \LaTeX{} source at
+\url{https://github.com/DhmalTPS/Eigenvector-Guided-Entropy-Walks}. Computation supports the statements; it proves none of them.
 
 \begin{enumerate}[label=\textup{T\arabic*.},leftmargin=2.6em]
 \item Table~\ref{tab:golden} and the hand computation of Section~\ref{sec:resolved}.

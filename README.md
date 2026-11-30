@@ -3,7 +3,9 @@
 ### Path Counting, the Perron Eigenvector, and Entropy
 
 **Author:** Tanmay Pratap Singh, B.Tech. (second year), Computer Science and Engineering, Indian Institute of Technology Mandi
+
 **Context:** Submission to STEMvibe: Vedanta Ganita Samanwaya (VGS), Round 2, November 2026
+
 **Materials:** [Report (PDF, 34 pages)](final_report.pdf) · [LaTeX source](paper/final_report.tex) · [Verification script](computation/computational_verification.py) · [Recorded output](computation/verify_output.txt)
 
 ---
